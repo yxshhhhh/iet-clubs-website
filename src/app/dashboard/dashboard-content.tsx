@@ -33,6 +33,26 @@ type Event = {
   slug: string;
   title: string;
   clubSlug: string;
+  category: string;
+  description: string;
+  eventDate: string | null;
+  eventTime: string | null;
+  location: string;
+  registrationDeadline: string | null;
+  registrationStatus: "open" | "closed";
+  eventStatus: "upcoming" | "completed" | "cancelled" | "archived";
+};
+
+type EventForm = {
+  title: string;
+  category: string;
+  description: string;
+  eventDate: string;
+  eventTime: string;
+  location: string;
+  registrationDeadline: string;
+  registrationStatus: "open" | "closed";
+  eventStatus: "upcoming" | "completed" | "cancelled" | "archived";
 };
 
 type DashboardData = {
@@ -133,6 +153,129 @@ export default function DashboardContent() {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
   const [actionSuccess, setActionSuccess] = useState("");
+  const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
+  const [eventSaving, setEventSaving] = useState(false);
+  const [eventError, setEventError] = useState("");
+  const [eventSuccess, setEventSuccess] = useState("");
+  const [eventForm, setEventForm] = useState<EventForm | null>(null);
+  
+  function openEventEditor(event: Event) {
+      setSelectedEvent(event);
+      setEventError("");
+      setEventSuccess("");
+    
+      const deadline = event.registrationDeadline
+        ? new Date(event.registrationDeadline)
+        : null;
+    
+      const localDeadline = deadline
+        ? new Date(
+            deadline.getTime() - deadline.getTimezoneOffset() * 60000
+          )
+            .toISOString()
+            .slice(0, 16)
+        : "";
+    
+      setEventForm({
+          title: event.title,
+          category: event.category,
+          description: event.description,
+          eventDate: event.eventDate ?? "",
+          eventTime: event.eventTime?.slice(0, 5) ?? "",
+          location: event.location,
+          registrationDeadline: localDeadline,
+          registrationStatus: event.registrationStatus,
+          eventStatus: event.eventStatus,
+      });
+   }
+
+   async function saveEventChanges() {
+      if (!selectedEvent || !eventForm) return;
+    
+      setEventSaving(true);
+      setEventError("");
+      setEventSuccess("");
+    
+      try {
+        const response = await fetch(
+          `/api/staff/events/${encodeURIComponent(selectedEvent.slug)}`,
+          {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              title: eventForm.title,
+              category: eventForm.category,
+              description: eventForm.description,
+              event_date: eventForm.eventDate || null,
+              event_time: eventForm.eventTime || null,
+              location: eventForm.location,
+              registration_deadline: eventForm.registrationDeadline
+                ? new Date(eventForm.registrationDeadline).toISOString()
+                : null,
+              registration_status: eventForm.registrationStatus,
+              event_status: eventForm.eventStatus,
+            }),
+          }
+        );
+    
+        const result = await response.json();
+    
+        if (!response.ok) {
+          throw new Error(result.error || "Could not update the event.");
+        }
+    
+        setEventSuccess("Event updated successfully.");
+        await loadDashboard();
+      } catch (error) {
+        setEventError(
+          error instanceof Error ? error.message : "Something went wrong."
+        );
+      } finally {
+        setEventSaving(false);
+      }
+    }
+
+
+  async function closeEventRegistrations() {
+    if (!selectedEvent) return;
+
+    setEventSaving(true);
+    setEventError("");
+    setEventSuccess("");
+
+    try {
+      const response = await fetch(
+        `/api/staff/events/${encodeURIComponent(selectedEvent.slug)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ registration_status: "closed" }),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Could not close registrations.");
+      }
+
+      setEventSuccess("Registrations closed successfully.");
+      setSelectedEvent({ ...selectedEvent, registrationStatus: "closed" });
+      setEventForm((current) =>
+        current ? { ...current, registrationStatus: "closed" } : current
+      );
+
+      await loadDashboard();
+    } catch (error) {
+      setEventError(
+        error instanceof Error ? error.message : "Something went wrong."
+      );
+    } finally {
+      setEventSaving(false);
+    }
+  }
 
   async function loadDashboard() {
     setLoading(true);
@@ -706,28 +849,42 @@ export default function DashboardContent() {
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {data.events.map((event, index) => (
-            <div
+            <button
               key={event.slug}
-              className="group rounded-2xl border border-white/10 bg-[#111114] p-6 transition duration-300 hover:-translate-y-1 hover:border-white/20 hover:bg-[#17171b]"
+              type="button"
+              onClick={() => openEventEditor(event)}
+              className="group rounded-2xl border border-white/10 bg-[#111114] p-6 text-left transition duration-300 hover:-translate-y-1 hover:border-blue-400/40 hover:bg-[#17171b]"
             >
               <div className="flex items-center justify-between">
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.06] text-sm font-semibold text-zinc-300">
                   0{index + 1}
                 </span>
-
+        
                 <span className="rounded-full bg-blue-500/10 px-3 py-1 text-xs text-blue-400">
                   {clubNames[event.clubSlug] ?? event.clubSlug}
                 </span>
               </div>
-
+        
               <h3 className="mt-6 font-medium leading-6 text-white transition group-hover:text-blue-300">
                 {event.title}
               </h3>
-
+        
               <p className="mt-2 text-xs text-zinc-500">{event.slug}</p>
-            </div>
+        
+              <p className="mt-4 text-xs text-zinc-400">
+                {event.registrationStatus === "open"
+                  ? "Registration open"
+                  : "Registration closed"}
+                {" · "}
+                {event.eventStatus}
+              </p>
+        
+              <p className="mt-3 text-xs text-blue-400">
+                Click to manage event →
+              </p>
+            </button>
           ))}
-
+        
           {data.events.length === 0 && (
             <div className="col-span-full rounded-2xl border border-white/10 bg-[#111114]">
               <EmptyState message="No events are currently available." />
@@ -735,6 +892,187 @@ export default function DashboardContent() {
           )}
         </div>
       </section>
+
+      {/* Event editor modal */}
+      {selectedEvent && eventForm && (
+        <div
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          onClick={() => {
+            setSelectedEvent(null);
+            setEventForm(null);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="event-editor-title"
+            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/10 bg-[#111114] p-6 shadow-2xl sm:p-8"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs uppercase tracking-widest text-blue-400">
+                  Event management
+                </p>
+                <h2 id="event-editor-title" className="mt-2 text-xl font-semibold text-white">
+                  {selectedEvent.title}
+                </h2>
+                <p className="mt-1 text-sm text-zinc-500">
+                  {clubNames[selectedEvent.clubSlug] ?? selectedEvent.clubSlug}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedEvent(null);
+                  setEventForm(null);
+                }}
+                className="rounded-lg border border-white/10 px-3 py-2 text-sm text-zinc-400 hover:text-white"
+              >
+                Close
+              </button>
+            </div>
+
+            {eventError && (
+              <p className="mt-5 rounded-xl border border-red-500/20 bg-red-500/[0.06] p-3 text-sm text-red-400">
+                {eventError}
+              </p>
+            )}
+            {eventSuccess && (
+              <p className="mt-5 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.06] p-3 text-sm text-emerald-400">
+                {eventSuccess}
+              </p>
+            )}
+
+            <div className="mt-6 grid gap-5 sm:grid-cols-2">
+              <label className="block">
+                <span className="mb-2 block text-xs text-zinc-400">Event title</span>
+                <input
+                  disabled={!canReview}
+                  value={eventForm.title}
+                  onChange={(event) => setEventForm((current) => current ? { ...current, title: event.target.value } : current)}
+                  className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white outline-none focus:border-blue-400/50 disabled:opacity-60"
+                />
+              </label>
+
+              <label className="block">
+                <span className="mb-2 block text-xs text-zinc-400">Category</span>
+                <input
+                  disabled={!canReview}
+                  value={eventForm.category}
+                  onChange={(event) => setEventForm((current) => current ? { ...current, category: event.target.value } : current)}
+                  className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white outline-none focus:border-blue-400/50 disabled:opacity-60"
+                />
+              </label>
+
+              <label className="block">
+                <span className="mb-2 block text-xs text-zinc-400">Location</span>
+                <input
+                  disabled={!canReview}
+                  value={eventForm.location}
+                  onChange={(event) => setEventForm((current) => current ? { ...current, location: event.target.value } : current)}
+                  className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white outline-none focus:border-blue-400/50 disabled:opacity-60"
+                />
+              </label>
+
+              <label className="block">
+                <span className="mb-2 block text-xs text-zinc-400">Event date</span>
+                <input
+                  type="date"
+                  disabled={!canReview}
+                  value={eventForm.eventDate}
+                  onChange={(event) => setEventForm((current) => current ? { ...current, eventDate: event.target.value } : current)}
+                  className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white disabled:opacity-60"
+                />
+              </label>
+
+              <label className="block">
+                <span className="mb-2 block text-xs text-zinc-400">Event time</span>
+                <input
+                  type="time"
+                  disabled={!canReview}
+                  value={eventForm.eventTime}
+                  onChange={(event) => setEventForm((current) => current ? { ...current, eventTime: event.target.value } : current)}
+                  className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white disabled:opacity-60"
+                />
+              </label>
+
+              <label className="block">
+                <span className="mb-2 block text-xs text-zinc-400">Registration deadline</span>
+                <input
+                  type="datetime-local"
+                  disabled={!canReview}
+                  value={eventForm.registrationDeadline}
+                  onChange={(event) => setEventForm((current) => current ? { ...current, registrationDeadline: event.target.value } : current)}
+                  className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white disabled:opacity-60"
+                />
+              </label>
+
+              <label className="block sm:col-span-2">
+                <span className="mb-2 block text-xs text-zinc-400">Description</span>
+                <textarea
+                  disabled={!canReview}
+                  rows={4}
+                  value={eventForm.description}
+                  onChange={(event) => setEventForm((current) => current ? { ...current, description: event.target.value } : current)}
+                  className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white outline-none focus:border-blue-400/50 disabled:opacity-60"
+                />
+              </label>
+
+              <label className="block">
+                <span className="mb-2 block text-xs text-zinc-400">Registration status</span>
+                <select
+                  disabled={!canReview}
+                  value={eventForm.registrationStatus}
+                  onChange={(event) => setEventForm((current) => current ? { ...current, registrationStatus: event.target.value as "open" | "closed" } : current)}
+                  className="w-full rounded-xl border border-white/10 bg-[#19191d] px-4 py-3 text-sm text-white disabled:opacity-60"
+                >
+                  <option value="open">Open</option>
+                  <option value="closed">Closed</option>
+                </select>
+              </label>
+
+              <label className="block">
+                <span className="mb-2 block text-xs text-zinc-400">Event status</span>
+                <select
+                  disabled={!canReview}
+                  value={eventForm.eventStatus}
+                  onChange={(event) => setEventForm((current) => current ? { ...current, eventStatus: event.target.value as EventForm["eventStatus"] } : current)}
+                  className="w-full rounded-xl border border-white/10 bg-[#19191d] px-4 py-3 text-sm text-white disabled:opacity-60"
+                >
+                  <option value="upcoming">Upcoming</option>
+                  <option value="completed">Completed</option>
+                  <option value="cancelled">Cancelled</option>
+                  <option value="archived">Archived</option>
+                </select>
+              </label>
+            </div>
+
+            <div className="mt-7 flex flex-wrap justify-end gap-3 border-t border-white/10 pt-6">
+              {data.staff.role === "secretary" && eventForm.registrationStatus === "open" && (
+                <button
+                  type="button"
+                  disabled={eventSaving}
+                  onClick={closeEventRegistrations}
+                  className="rounded-xl border border-amber-500/30 px-5 py-3 text-sm font-medium text-amber-400 hover:bg-amber-500/10 disabled:opacity-50"
+                >
+                  {eventSaving ? "Processing..." : "Close registrations"}
+                </button>
+              )}
+              {canReview && (
+                <button
+                  type="button"
+                  disabled={eventSaving}
+                  onClick={saveEventChanges}
+                  className="rounded-xl bg-blue-500 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-400 disabled:opacity-50"
+                >
+                  {eventSaving ? "Saving..." : "Save changes"}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

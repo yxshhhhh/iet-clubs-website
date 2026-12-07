@@ -2,34 +2,49 @@
 import { NextResponse } from "next/server";
 import { getStaff } from "@/lib/staff-auth";
 import { supabaseAdmin } from "@/lib/supabase-admin";
-import { events } from "@/lib/events";
 
 export async function GET() {
   try {
     const staff = await getStaff();
-   
-   if (!staff) {
-     return NextResponse.json(
-       { error: "Unauthorized. Please log in." },
-       { status: 401 }
-     );
-   }
+
+    if (!staff) {
+      return NextResponse.json(
+        { error: "Unauthorized. Please log in." },
+        { status: 401 }
+      );
+    }
 
     const isAdmin = staff.role === "admin";
     const assignedClubs = staff.clubSlugs ?? [];
 
-    // Determine which events this staff member can access.
+    const eventsResult = await supabaseAdmin
+      .from("events")
+      .select(
+        "slug, title, club_slug, category, description, event_date, event_time, location, registration_deadline, registration_status, event_status"
+      )
+      .order("created_at", { ascending: false });
+
+    if (eventsResult.error) {
+      console.error("Events query failed:", eventsResult.error.message);
+
+      return NextResponse.json(
+        { error: "Could not load events." },
+        { status: 500 }
+      );
+    }
+
+    const allEvents = eventsResult.data ?? [];
+
     const visibleEvents = isAdmin
-      ? events
-      : events.filter((event) =>
-          assignedClubs.includes(event.clubSlug)
+      ? allEvents
+      : allEvents.filter((event) =>
+          assignedClubs.includes(event.club_slug)
         );
 
     const visibleEventSlugs = visibleEvents.map(
       (event) => event.slug
     );
 
-    // Fetch applications within the staff member's permissions.
     const getApplications = async () => {
       let query = supabaseAdmin
         .from("club_applications")
@@ -51,7 +66,6 @@ export async function GET() {
       return await query;
     };
 
-    // Fetch event registrations within the same club permissions.
     const getRegistrations = async () => {
       let query = supabaseAdmin
         .from("event_registrations")
@@ -93,7 +107,15 @@ export async function GET() {
     const eventDetails = visibleEvents.map((event) => ({
       slug: event.slug,
       title: event.title,
-      clubSlug: event.clubSlug,
+      clubSlug: event.club_slug,
+      category: event.category,
+      description: event.description,
+      eventDate: event.event_date,
+      eventTime: event.event_time,
+      location: event.location,
+      registrationDeadline: event.registration_deadline,
+      registrationStatus: event.registration_status,
+      eventStatus: event.event_status,
     }));
 
     return NextResponse.json({
