@@ -1,16 +1,20 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 type Application = {
   id: string;
   club_slug: string;
   full_name: string;
+  student_id: string;
   email: string;
+  phone: string | null;
   department: string;
   year_of_study: string;
-  status: string;
+  reason: string;
+  event_ideas: string | null;
+  status: "pending" | "approved" | "rejected";
   created_at: string;
 };
 
@@ -44,6 +48,8 @@ type DashboardData = {
   registrations: Registration[];
   events: Event[];
 };
+
+type ApplicationFilter = "all" | "pending" | "approved" | "rejected";
 
 const clubNames: Record<string, string> = {
   technical: "Technical",
@@ -120,17 +126,29 @@ export default function DashboardContent() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [filter, setFilter] = useState<ApplicationFilter>("all");
+  const [search, setSearch] = useState("");
+  const [selectedApplication, setSelectedApplication] =
+    useState<Application | null>(null);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState("");
+  const [actionSuccess, setActionSuccess] = useState("");
 
   async function loadDashboard() {
     setLoading(true);
     setError("");
 
     try {
-      const response = await fetch("/api/staff/overview", {
-        cache: "no-store",
-      });
+      const [overviewResponse, applicationsResponse] = await Promise.all([
+        fetch("/api/staff/overview", { cache: "no-store" }),
+        fetch("/api/staff/applications", { cache: "no-store" }),
+      ]);
 
-      if (!response.ok) {
+      if (!overviewResponse.ok || !applicationsResponse.ok) {
+        const response = !overviewResponse.ok
+          ? overviewResponse
+          : applicationsResponse;
+
         throw new Error(
           response.status === 401
             ? "Your session has expired. Please log in again."
@@ -138,13 +156,20 @@ export default function DashboardContent() {
         );
       }
 
-      const result: DashboardData = await response.json();
+      const [overview, applicationResult] = await Promise.all([
+        overviewResponse.json(),
+        applicationsResponse.json(),
+      ]);
+
+      const result: DashboardData = {
+        ...overview,
+        applications: applicationResult.applications ?? [],
+      };
+
       setData(result);
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Something went wrong."
+        err instanceof Error ? err.message : "Something went wrong."
       );
     } finally {
       setLoading(false);
@@ -154,6 +179,92 @@ export default function DashboardContent() {
   useEffect(() => {
     void loadDashboard();
   }, []);
+
+  const filteredApplications = useMemo(() => {
+    if (!data) return [];
+
+    const normalizedSearch = search.trim().toLowerCase();
+
+    return data.applications.filter((application) => {
+      const matchesFilter =
+        filter === "all" || application.status === filter;
+
+      const matchesSearch =
+        !normalizedSearch ||
+        application.full_name.toLowerCase().includes(normalizedSearch) ||
+        application.email.toLowerCase().includes(normalizedSearch) ||
+        application.student_id.toLowerCase().includes(normalizedSearch);
+
+      return matchesFilter && matchesSearch;
+    });
+  }, [data, filter, search]);
+
+  async function updateApplication(
+    application: Application,
+    status: "approved" | "rejected"
+  ) {
+    const action = status === "approved" ? "approve" : "reject";
+
+    const confirmed = window.confirm(
+      `Are you sure you want to ${action} ${application.full_name}'s application?`
+    );
+
+    if (!confirmed) return;
+
+    setUpdatingId(application.id);
+    setActionError("");
+    setActionSuccess("");
+
+    try {
+      const response = await fetch(
+        `/api/staff/applications/${application.id}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ status }),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Could not update application.");
+      }
+
+      setData((current) => {
+        if (!current) return current;
+
+        return {
+          ...current,
+          applications: current.applications.map((item) =>
+            item.id === application.id
+              ? { ...item, status }
+              : item
+          ),
+        };
+      });
+
+      setSelectedApplication((current) =>
+        current?.id === application.id
+          ? { ...current, status }
+          : current
+      );
+
+      setActionSuccess(
+        `${application.full_name}'s application was ${status}.`
+      );
+    } catch (err) {
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong."
+      );
+    } finally {
+      setUpdatingId(null);
+    }
+  }
 
   if (loading) {
     return (
@@ -193,16 +304,27 @@ export default function DashboardContent() {
     );
   }
 
+  const canReview = data.staff.role === "admin" || data.staff.role === "mentor";
+
+  const pendingCount = data.applications.filter(
+    (application) => application.status === "pending"
+  ).length;
+
+  const approvedCount = data.applications.filter(
+    (application) => application.status === "approved"
+  ).length;
+
+  const rejectedCount = data.applications.filter(
+    (application) => application.status === "rejected"
+  ).length;
+
   return (
     <div className="space-y-12">
-
       {/* Statistics */}
       <section>
         <div className="mb-5 flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-semibold text-white">
-              Overview
-            </h2>
+            <h2 className="text-lg font-semibold text-white">Overview</h2>
             <p className="mt-1 text-sm text-zinc-500">
               A snapshot of your campus activity.
             </p>
@@ -215,51 +337,32 @@ export default function DashboardContent() {
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2">
-
-          {/* Applications card */}
           <div className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#111114] p-6 transition duration-300 hover:-translate-y-1 hover:border-blue-500/40">
             <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full bg-blue-500/10 blur-3xl transition group-hover:bg-blue-500/20" />
 
             <div className="relative">
-              <div className="flex items-center justify-between">
-                <p className="text-sm font-medium text-zinc-400">
-                  Club applications
-                </p>
-
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/10 text-lg text-blue-400">
-                  A
-                </span>
-              </div>
-
+              <p className="text-sm font-medium text-zinc-400">
+                Club applications
+              </p>
               <p className="mt-6 text-4xl font-semibold tracking-tight text-white">
                 {data.statistics.totalApplications}
               </p>
-
               <p className="mt-2 text-xs text-zinc-500">
                 Total applications received
               </p>
             </div>
           </div>
 
-          {/* Registrations card */}
           <div className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#111114] p-6 transition duration-300 hover:-translate-y-1 hover:border-violet-500/40">
             <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full bg-violet-500/10 blur-3xl transition group-hover:bg-violet-500/20" />
 
             <div className="relative">
-              <div className="flex items-center justify-between">
-                <p className="text-sm font-medium text-zinc-400">
-                  Event registrations
-                </p>
-
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/10 text-lg text-violet-400">
-                  E
-                </span>
-              </div>
-
+              <p className="text-sm font-medium text-zinc-400">
+                Event registrations
+              </p>
               <p className="mt-6 text-4xl font-semibold tracking-tight text-white">
                 {data.statistics.totalRegistrations}
               </p>
-
               <p className="mt-2 text-xs text-zinc-500">
                 Total event registrations received
               </p>
@@ -268,17 +371,71 @@ export default function DashboardContent() {
         </div>
       </section>
 
-      {/* Applications */}
-      <section>
+      {/* Application management */}
+      <section id="applications">
         <SectionHeading
-          title="Club applications"
-          subtitle="Recently submitted student applications."
-          count="Latest 5"
+          title="Application management"
+          subtitle="Review and manage student club applications."
+          count={`${data.applications.length} applications`}
         />
+
+        {actionSuccess && (
+          <div className="mb-4 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.06] px-4 py-3 text-sm text-emerald-400">
+            {actionSuccess}
+          </div>
+        )}
+
+        {actionError && (
+          <div className="mb-4 rounded-xl border border-red-500/20 bg-red-500/[0.06] px-4 py-3 text-sm text-red-400">
+            {actionError}
+          </div>
+        )}
+
+        <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[
+            { label: "All", value: data.applications.length },
+            { label: "Pending", value: pendingCount },
+            { label: "Approved", value: approvedCount },
+            { label: "Rejected", value: rejectedCount },
+          ].map((item) => (
+            <div
+              key={item.label}
+              className="rounded-xl border border-white/10 bg-[#111114] p-4"
+            >
+              <p className="text-xs text-zinc-500">{item.label}</p>
+              <p className="mt-2 text-2xl font-semibold text-white">
+                {item.value}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row">
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search by name, email or student ID..."
+            className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#111114] px-4 py-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-blue-400/50"
+          />
+
+          <select
+            value={filter}
+            onChange={(event) =>
+              setFilter(event.target.value as ApplicationFilter)
+            }
+            className="rounded-xl border border-white/10 bg-[#111114] px-4 py-3 text-sm text-white outline-none focus:border-blue-400/50"
+          >
+            <option value="all">All applications</option>
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+          </select>
+        </div>
 
         <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#111114]">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-left text-sm">
+            <table className="w-full min-w-[850px] text-left text-sm">
               <thead>
                 <tr className="border-b border-white/10 bg-white/[0.035] text-xs uppercase tracking-wider text-zinc-500">
                   <th className="px-6 py-4 font-medium">Student</th>
@@ -286,11 +443,12 @@ export default function DashboardContent() {
                   <th className="px-6 py-4 font-medium">Department</th>
                   <th className="px-6 py-4 font-medium">Date</th>
                   <th className="px-6 py-4 font-medium">Status</th>
+                  <th className="px-6 py-4 font-medium">Action</th>
                 </tr>
               </thead>
 
               <tbody>
-                {data.applications.map((application) => (
+                {filteredApplications.map((application) => (
                   <tr
                     key={application.id}
                     className="border-b border-white/[0.06] transition hover:bg-white/[0.025] last:border-0"
@@ -319,13 +477,25 @@ export default function DashboardContent() {
                     <td className="px-6 py-5">
                       <Status value={application.status} />
                     </td>
+
+                    <td className="px-6 py-5">
+                      <button
+                        onClick={() => {
+                          setSelectedApplication(application);
+                          setActionError("");
+                        }}
+                        className="whitespace-nowrap rounded-lg border border-white/10 px-3 py-2 text-xs font-medium text-zinc-300 transition hover:border-blue-400/40 hover:text-white"
+                      >
+                        View details
+                      </button>
+                    </td>
                   </tr>
                 ))}
 
-                {data.applications.length === 0 && (
+                {filteredApplications.length === 0 && (
                   <tr>
-                    <td colSpan={5}>
-                      <EmptyState message="No club applications have been received yet." />
+                    <td colSpan={6}>
+                      <EmptyState message="No applications match your search or filter." />
                     </td>
                   </tr>
                 )}
@@ -334,6 +504,124 @@ export default function DashboardContent() {
           </div>
         </div>
       </section>
+
+      {/* Application details */}
+      {selectedApplication && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          onClick={() => setSelectedApplication(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="application-title"
+            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/10 bg-[#111114] p-6 shadow-2xl sm:p-8"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs uppercase tracking-widest text-blue-400">
+                  Club application
+                </p>
+                <h2
+                  id="application-title"
+                  className="mt-2 text-xl font-semibold text-white"
+                >
+                  {selectedApplication.full_name}
+                </h2>
+                <p className="mt-1 text-sm text-zinc-500">
+                  {clubNames[selectedApplication.club_slug] ??
+                    selectedApplication.club_slug}
+                </p>
+              </div>
+
+              <button
+                onClick={() => setSelectedApplication(null)}
+                aria-label="Close application details"
+                className="rounded-lg border border-white/10 px-3 py-2 text-sm text-zinc-400 hover:text-white"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="mt-6 flex items-center justify-between border-y border-white/10 py-4">
+              <span className="text-sm text-zinc-400">Current status</span>
+              <Status value={selectedApplication.status} />
+            </div>
+
+            <div className="mt-6 grid gap-5 sm:grid-cols-2">
+              {[
+                ["Student ID", selectedApplication.student_id],
+                ["Email", selectedApplication.email],
+                ["Phone", selectedApplication.phone || "Not provided"],
+                ["Department", selectedApplication.department],
+                ["Year of study", selectedApplication.year_of_study],
+                ["Submitted", formatDate(selectedApplication.created_at)],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <p className="text-xs text-zinc-500">{label}</p>
+                  <p className="mt-1 break-words text-sm text-zinc-200">
+                    {value}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-7">
+              <h3 className="text-sm font-semibold text-white">
+                Why do you want to join this club?
+              </h3>
+              <p className="mt-2 whitespace-pre-wrap rounded-xl border border-white/10 bg-white/[0.025] p-4 text-sm leading-6 text-zinc-300">
+                {selectedApplication.reason || "No response provided."}
+              </p>
+            </div>
+
+            <div className="mt-5">
+              <h3 className="text-sm font-semibold text-white">
+                Event ideas
+              </h3>
+              <p className="mt-2 whitespace-pre-wrap rounded-xl border border-white/10 bg-white/[0.025] p-4 text-sm leading-6 text-zinc-300">
+                {selectedApplication.event_ideas || "No event ideas provided."}
+              </p>
+            </div>
+
+            {canReview && selectedApplication.status === "pending" && (
+              <div className="mt-7 flex flex-col gap-3 border-t border-white/10 pt-6 sm:flex-row sm:justify-end">
+                <button
+                  disabled={updatingId === selectedApplication.id}
+                  onClick={() =>
+                    updateApplication(selectedApplication, "rejected")
+                  }
+                  className="rounded-xl border border-red-500/30 px-5 py-3 text-sm font-medium text-red-400 transition hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {updatingId === selectedApplication.id
+                    ? "Processing..."
+                    : "Reject application"}
+                </button>
+
+                <button
+                  disabled={updatingId === selectedApplication.id}
+                  onClick={() =>
+                    updateApplication(selectedApplication, "approved")
+                  }
+                  className="rounded-xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-black transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {updatingId === selectedApplication.id
+                    ? "Processing..."
+                    : "Approve application"}
+                </button>
+              </div>
+            )}
+
+            {!canReview && selectedApplication.status === "pending" && (
+              <p className="mt-7 border-t border-white/10 pt-5 text-sm text-zinc-500">
+                You can view this application, but only an administrator or
+                assigned mentor can approve or reject it.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Registrations */}
       <section>
@@ -436,9 +724,7 @@ export default function DashboardContent() {
                 {event.title}
               </h3>
 
-              <p className="mt-2 text-xs text-zinc-500">
-                {event.slug}
-              </p>
+              <p className="mt-2 text-xs text-zinc-500">{event.slug}</p>
             </div>
           ))}
 
