@@ -2,15 +2,15 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 
-  --background: #F7F6F2;
-  --surface: #FFFFFF;
-  --foreground: #252A2D;
-  --muted: #62686B;
-  --stone: #E6E2D9;
-  --steel: #9BA8AB;
-  --accent: #4D91A4;
+  --background: #050811;
+  --surface: #0B0D10;
+  --foreground: #F4F5F6;
+  --muted: #A1A1AA;
+  --stone: rgba(255, 255, 255, 0.12);
+  --steel: #64748B;
+  --accent: #80D8FF;
 }
 
 @theme inline {

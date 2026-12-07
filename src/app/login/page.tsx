@@ -8,6 +8,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [resetMessage, setResetMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
   async function handleLogin(
@@ -15,6 +16,7 @@ export default function LoginPage() {
   ) {
     event.preventDefault();
     setError("");
+    setResetMessage("");
     setLoading(true);
 
     try {
@@ -30,6 +32,41 @@ export default function LoginPage() {
       }
 
       window.location.href = "/dashboard";
+    } catch {
+      setError("Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handlePasswordReset() {
+    setError("");
+    setResetMessage("");
+
+    if (!email.trim()) {
+      setError("Enter your email address first.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const { error } =
+        await supabaseBrowser.auth.resetPasswordForEmail(
+          email.trim(),
+          {
+            redirectTo: `${window.location.origin}/auth/callback`,
+          }
+        );
+
+      if (error) {
+        setError("Unable to send recovery email. Please try again.");
+        return;
+      }
+
+      setResetMessage(
+        "Password recovery email sent. Check your inbox."
+      );
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {
@@ -60,6 +97,7 @@ export default function LoginPage() {
             >
               Email address
             </label>
+
             <input
               id="email"
               type="email"
@@ -79,6 +117,7 @@ export default function LoginPage() {
             >
               Password
             </label>
+
             <input
               id="password"
               type="password"
@@ -89,6 +128,17 @@ export default function LoginPage() {
               className="w-full rounded-xl border border-[var(--stone)] bg-transparent px-4 py-3 outline-none focus:border-[var(--foreground)]"
               placeholder="Enter your password"
             />
+
+            <div className="mt-3 text-right">
+              <button
+                type="button"
+                onClick={handlePasswordReset}
+                disabled={loading}
+                className="text-sm text-[var(--muted)] underline hover:text-foreground disabled:opacity-50"
+              >
+                Forgot password?
+              </button>
+            </div>
           </div>
 
           {error && (
@@ -97,12 +147,18 @@ export default function LoginPage() {
             </p>
           )}
 
+          {resetMessage && (
+            <p role="status" className="text-sm text-green-600">
+              {resetMessage}
+            </p>
+          )}
+
           <button
             type="submit"
             disabled={loading}
             className="w-full rounded-full bg-foreground px-5 py-3 font-medium text-background transition hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {loading ? "Signing in..." : "Sign in"}
+            {loading ? "Please wait..." : "Sign in"}
           </button>
         </form>
 
@@ -114,4 +170,3 @@ export default function LoginPage() {
     </main>
   );
 }
-

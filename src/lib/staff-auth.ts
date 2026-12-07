@@ -5,16 +5,16 @@ import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
-export async function requireStaff() {
+export async function getStaff() {
   const supabase = await createSupabaseServerClient();
 
- const { data: claimsData, error: claimsError } =
-  await supabase.auth.getClaims();
+  const { data: claimsData, error: claimsError } =
+    await supabase.auth.getClaims();
 
   const claims = claimsData?.claims;
 
   if (claimsError || !claims?.sub) {
-    redirect("/login");
+    return null;
   }
 
   const { data: staff, error: staffError } = await supabaseAdmin
@@ -23,8 +23,13 @@ export async function requireStaff() {
     .eq("user_id", claims.sub)
     .maybeSingle();
 
-  if (staffError || !staff) {
-    redirect("/login?error=unauthorized");
+  if (staffError) {
+    console.error("Staff profile lookup failed:", staffError.message);
+    throw new Error("Could not verify staff profile.");
+  }
+
+  if (!staff) {
+    return null;
   }
 
   return {
@@ -34,3 +39,12 @@ export async function requireStaff() {
   };
 }
 
+export async function requireStaff() {
+  const staff = await getStaff();
+
+  if (!staff) {
+    redirect("/login?error=unauthorized");
+  }
+
+  return staff;
+}
