@@ -20,12 +20,15 @@ export default function EventRegistrationForm({
   const [year, setYear] = useState("");
 
   const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState<"success" | "error" | "">("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     setMessage("");
+    setMessageType("");
     setIsSubmitting(true);
 
     try {
@@ -52,14 +55,15 @@ export default function EventRegistrationForm({
       };
 
       if (!response.ok) {
+        setMessageType("error");
         setMessage(
-          result.error ??
-            "Registration failed. Please try again later."
+          result.error ?? "Registration failed. Please try again later."
         );
         return;
       }
 
       setIsSuccess(true);
+      setMessageType("success");
 
       setMessage(
         result.confirmationEmailSent
@@ -67,6 +71,7 @@ export default function EventRegistrationForm({
           : "Your registration was saved successfully, but we couldn't send the confirmation email."
       );
     } catch {
+      setMessageType("error");
       setMessage(
         "Unable to contact the server. Please check your connection and try again."
       );
@@ -76,23 +81,24 @@ export default function EventRegistrationForm({
   }
 
   const inputClass =
-    "min-h-12 w-full rounded-xl border border-[#E6E2D9] bg-white px-4 text-sm outline-none focus:border-[#4D91A4] disabled:opacity-60";
+    "min-h-12 w-full rounded-xl border border-white/10 bg-[#090C12] px-4 text-sm text-[#F1F1F4] outline-none transition placeholder:text-[#62686B] focus:border-[#4D91A4] focus:ring-2 focus:ring-[#4D91A4]/20 disabled:cursor-not-allowed disabled:opacity-50";
+
+  const labelClass = "mb-2 block text-sm font-medium text-[#E5E5E8]";
 
   return (
-    <div>
-      <h3 className="text-lg font-medium">{eventTitle}</h3>
+    <div className="text-[#F1F1F4]">
+      <h3 className="text-xl font-medium tracking-tight">
+        {eventTitle}
+      </h3>
 
-      <p className="mt-3 text-sm leading-7 text-[#62686B]">
-        Complete this form to register for the event. A confirmation
-        email will be sent if the email service accepts the request.
+      <p className="mt-3 max-w-2xl text-sm leading-7 text-[#858990]">
+        Complete the details below to register for this event. Your
+        registration will be saved once successfully submitted.
       </p>
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+      <form onSubmit={handleSubmit} className="mt-7 space-y-5">
         <div>
-          <label
-            htmlFor="registration-name"
-            className="mb-2 block text-sm font-medium"
-          >
+          <label htmlFor="registration-name" className={labelClass}>
             Full name
           </label>
           <input
@@ -109,10 +115,7 @@ export default function EventRegistrationForm({
         </div>
 
         <div>
-          <label
-            htmlFor="registration-student-id"
-            className="mb-2 block text-sm font-medium"
-          >
+          <label htmlFor="registration-student-id" className={labelClass}>
             College student ID
           </label>
           <input
@@ -123,15 +126,12 @@ export default function EventRegistrationForm({
             required
             disabled={isSubmitting || isSuccess}
             className={inputClass}
-            placeholder="Enter a test student ID"
+            placeholder="Enter your student ID"
           />
         </div>
 
         <div>
-          <label
-            htmlFor="registration-email"
-            className="mb-2 block text-sm font-medium"
-          >
+          <label htmlFor="registration-email" className={labelClass}>
             Email address
           </label>
           <input
@@ -149,10 +149,7 @@ export default function EventRegistrationForm({
         </div>
 
         <div>
-          <label
-            htmlFor="registration-phone"
-            className="mb-2 block text-sm font-medium"
-          >
+          <label htmlFor="registration-phone" className={labelClass}>
             Phone number
           </label>
           <input
@@ -167,16 +164,13 @@ export default function EventRegistrationForm({
             required
             disabled={isSubmitting || isSuccess}
             className={inputClass}
-            placeholder="Enter a test phone number"
+            placeholder="Enter your phone number"
           />
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
-            <label
-              htmlFor="registration-department"
-              className="mb-2 block text-sm font-medium"
-            >
+            <label htmlFor="registration-department" className={labelClass}>
               Department
             </label>
             <input
@@ -192,10 +186,7 @@ export default function EventRegistrationForm({
           </div>
 
           <div>
-            <label
-              htmlFor="registration-year"
-              className="mb-2 block text-sm font-medium"
-            >
+            <label htmlFor="registration-year" className={labelClass}>
               Current year
             </label>
             <select
@@ -217,21 +208,24 @@ export default function EventRegistrationForm({
           </div>
         </div>
 
-        <p className="text-xs leading-6 text-[#62686B]">
-          Development testing only. Use test information, not real
-          student details.
-        </p>
+        <div className="rounded-xl border border-white/10 bg-[#090C12] p-4">
+          <p className="text-xs leading-6 text-[#858990]">
+            Please check your details before submitting. You can register
+            only once per event using the same email address.
+          </p>
+        </div>
 
         <button
           type="submit"
           disabled={isSubmitting || isSuccess}
-          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#252A2D] px-6 text-sm font-medium text-white transition hover:bg-[#4D91A4] disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#4D91A4] px-6 text-sm font-medium text-white transition hover:bg-[#397889] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4D91A4] focus-visible:ring-offset-2 focus-visible:ring-offset-[#10141C] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isSubmitting
             ? "Registering..."
             : isSuccess
               ? "Registration submitted"
               : "Register for event"}
+
           {!isSubmitting && !isSuccess && (
             <span aria-hidden="true">↗</span>
           )}
@@ -241,7 +235,11 @@ export default function EventRegistrationForm({
           <p
             role="status"
             aria-live="polite"
-            className="rounded-xl bg-[#EAF2F3] p-4 text-sm leading-6 text-[#252A2D]"
+            className={`rounded-xl border p-4 text-sm leading-6 ${
+              messageType === "success"
+                ? "border-[#4D91A4]/30 bg-[#4D91A4]/10 text-[#8BC5D3]"
+                : "border-red-400/20 bg-red-400/10 text-red-300"
+            }`}
           >
             {message}
           </p>

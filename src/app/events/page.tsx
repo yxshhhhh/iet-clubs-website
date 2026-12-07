@@ -1,14 +1,83 @@
 
 import Link from "next/link";
-import { events } from "@/lib/events";
+import { connection } from "next/server";
+import { supabaseAdmin } from "@/lib/supabase-admin";
 
-export default function EventsPage() {
+type Event = {
+  slug: string;
+  title: string;
+  category: string;
+  description: string;
+  event_date: string | null;
+  event_time: string | null;
+  location: string;
+  event_status: string;
+};
+
+function formatDate(value: string | null) {
+  if (!value) return "Date to be announced";
+
+  const date = new Date(`${value}T00:00:00`);
+
+  if (Number.isNaN(date.getTime())) {
+    return "Date to be announced";
+  }
+
+  return date.toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function formatTime(value: string | null) {
+  if (!value) return "Time to be announced";
+
+  const [hours, minutes] = value.split(":");
+  const hour = Number(hours);
+  const minute = Number(minutes);
+
+  if (
+    !Number.isInteger(hour) ||
+    !Number.isInteger(minute) ||
+    hour < 0 ||
+    hour > 23 ||
+    minute < 0 ||
+    minute > 59
+  ) {
+    return "Time to be announced";
+  }
+
+  return new Date(2000, 0, 1, hour, minute).toLocaleTimeString("en-IN", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+}
+
+export default async function EventsPage() {
+  await connection();
+
+  const { data, error } = await supabaseAdmin
+    .from("events")
+    .select(
+      "slug, title, category, description, event_date, event_time, location, event_status"
+    )
+    .in("event_status", ["upcoming", "completed"])
+    .order("event_date", { ascending: true });
+
+  if (error) {
+    console.error("Public events query failed:", error.message);
+  }
+
+  const events: Event[] = data ?? [];
+
   const upcomingEvents = events.filter(
-    (event) => event.status === "upcoming"
+    (event) => event.event_status === "upcoming"
   );
 
   const pastEvents = events.filter(
-    (event) => event.status === "past"
+    (event) => event.event_status === "completed"
   );
 
   return (
@@ -48,7 +117,7 @@ export default function EventsPage() {
               <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {upcomingEvents.map((event) => (
                   <Link
-                    key={event.id}
+                    key={event.slug}
                     href={`/events/${event.slug}`}
                     className="group block rounded-2xl border border-[#E6E2D9] p-6 transition duration-300 hover:-translate-y-1 hover:border-[#4D91A4] hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#4D91A4]"
                   >
@@ -66,7 +135,8 @@ export default function EventsPage() {
                       </p>
 
                       <p className="mt-4 text-sm text-[#62686B]">
-                        {event.date} · {event.time}
+                        {formatDate(event.event_date)} ·{" "}
+                        {formatTime(event.event_time)}
                       </p>
 
                       <p className="mt-1 text-sm text-[#62686B]">
@@ -102,7 +172,7 @@ export default function EventsPage() {
               <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {pastEvents.map((event) => (
                   <Link
-                    key={event.id}
+                    key={event.slug}
                     href={`/events/${event.slug}`}
                     className="group block rounded-2xl border border-[#E6E2D9] p-6 transition duration-300 hover:-translate-y-1 hover:border-[#4D91A4] hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#4D91A4]"
                   >
@@ -120,7 +190,7 @@ export default function EventsPage() {
                       </p>
 
                       <p className="mt-4 text-sm text-[#62686B]">
-                        {event.date}
+                        {formatDate(event.event_date)}
                       </p>
 
                       <p className="mt-1 text-sm text-[#62686B]">

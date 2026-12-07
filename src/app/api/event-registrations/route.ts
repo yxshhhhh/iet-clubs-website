@@ -1,8 +1,19 @@
+
 import { checkRateLimit } from "@/lib/rate-limit";
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { sendEmail } from "@/lib/email";
-import { events } from "@/lib/events";
+
+type CampusEvent = {
+  slug: string;
+  title: string;
+  event_date: string | null;
+  event_time: string | null;
+  location: string;
+  registration_status: "open" | "closed";
+  event_status: "upcoming" | "completed" | "cancelled" | "archived";
+  registration_deadline: string | null;
+};
 
 function cleanText(value: unknown, maxLength: number): string | null {
   if (typeof value !== "string") return null;
@@ -28,9 +39,50 @@ function escapeHtml(value: string): string {
   });
 }
 
+function formatDate(value: string | null): string {
+  if (!value) return "To be announced";
+
+  const date = new Date(`${value}T00:00:00`);
+
+  if (Number.isNaN(date.getTime())) {
+    return "To be announced";
+  }
+
+  return date.toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+function formatTime(value: string | null): string {
+  if (!value) return "To be announced";
+
+  const [hours, minutes] = value.split(":");
+  const hour = Number(hours);
+  const minute = Number(minutes);
+
+  if (
+    !Number.isInteger(hour) ||
+    !Number.isInteger(minute) ||
+    hour < 0 ||
+    hour > 23 ||
+    minute < 0 ||
+    minute > 59
+  ) {
+    return "To be announced";
+  }
+
+  return new Date(2000, 0, 1, hour, minute).toLocaleTimeString("en-IN", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+}
+
 export async function POST(request: Request) {
   try {
-        let allowed: boolean;
+    let allowed: boolean;
 
     try {
       allowed = await checkRateLimit(request, "event-registrations");
@@ -91,14 +143,67 @@ export async function POST(request: Request) {
     const department = cleanText(data.department, 100);
     const yearOfStudy = cleanText(data.year_of_study, 1);
 
-    const event = events.find(
-      (item) => item.slug === eventSlug
-    );
+    if (!eventSlug) {
+      return NextResponse.json(
+        { error: "Please select a valid event." },
+        { status: 400 }
+      );
+    }
+
+    // Fetch the latest event details from Supabase.
+    const { data: eventData, error: eventError } = await supabaseAdmin
+      .from("events")
+      .select(
+        "slug, title, event_date, event_time, location, registration_status, event_status, registration_deadline"
+      )
+      .eq("slug", eventSlug)
+      .maybeSingle();
+
+    if (eventError) {
+      console.error("Event lookup failed:", eventError.message);
+
+      return NextResponse.json(
+        { error: "Could not verify this event. Please try again later." },
+        { status: 500 }
+      );
+    }
+
+    if (!eventData) {
+      return NextResponse.json(
+        { error: "This event does not exist." },
+        { status: 404 }
+      );
+    }
+
+    const event = eventData as CampusEvent;
 
     if (
-      !eventSlug ||
-      !event ||
-      event.status !== "upcoming" ||
+      event.event_status !== "upcoming" ||
+      event.registration_status !== "open"
+    ) {
+      return NextResponse.json(
+        { error: "Registration is currently closed for this event." },
+        { status: 409 }
+      );
+    }
+
+    // A missing deadline means there is no deadline.
+    // An invalid or expired deadline is treated as closed.
+    if (event.registration_deadline) {
+      const deadline = new Date(event.registration_deadline);
+
+      if (
+        Number.isNaN(deadline.getTime()) ||
+        deadline.getTime() <= Date.now()
+      ) {
+        return NextResponse.json(
+          { error: "The registration deadline has passed." },
+          { status: 409 }
+        );
+      }
+    }
+
+    if (
       !fullName ||
       fullName.length < 2 ||
       !studentId ||
@@ -111,16 +216,13 @@ export async function POST(request: Request) {
       !["1", "2", "3", "4"].includes(yearOfStudy)
     ) {
       return NextResponse.json(
-        {
-          error:
-            "Please check the registration fields and select a valid upcoming event.",
-        },
+        { error: "Please check all registration fields and try again." },
         { status: 400 }
       );
     }
 
     // Save the registration before attempting to send email.
-    const { error } = await supabaseAdmin
+    const { error: insertError } = await supabaseAdmin
       .from("event_registrations")
       .insert({
         event_slug: event.slug,
@@ -132,8 +234,8 @@ export async function POST(request: Request) {
         year_of_study: yearOfStudy,
       });
 
-    if (error) {
-      if (error.code === "23505") {
+    if (insertError) {
+      if (insertError.code === "23505") {
         return NextResponse.json(
           {
             error:
@@ -142,12 +244,12 @@ export async function POST(request: Request) {
           { status: 409 }
         );
       }
-    
+
       console.error(
         "Event registration insert failed:",
-        error.message
+        insertError.message
       );
-    
+
       return NextResponse.json(
         {
           error:
@@ -172,9 +274,18 @@ export async function POST(request: Request) {
               <strong>${escapeHtml(event.title)}</strong>
               has been received successfully.
             </p>
-            <p><strong>Date:</strong> ${escapeHtml(event.date)}</p>
-            <p><strong>Time:</strong> ${escapeHtml(event.time)}</p>
-            <p><strong>Location:</strong> ${escapeHtml(event.location)}</p>
+            <p>
+              <strong>Date:</strong>
+              ${escapeHtml(formatDate(event.event_date))}
+            </p>
+            <p>
+              <strong>Time:</strong>
+              ${escapeHtml(formatTime(event.event_time))}
+            </p>
+            <p>
+              <strong>Location:</strong>
+              ${escapeHtml(event.location)}
+            </p>
             <p>
               This is a confirmation of receipt, not a guarantee of
               admission to the event.
@@ -199,10 +310,12 @@ export async function POST(request: Request) {
       },
       { status: 201 }
     );
-  } catch {
+  } catch (error) {
+    console.error("Event registration request failed:", error);
+
     return NextResponse.json(
-      { error: "Invalid request. Please try again." },
-      { status: 400 }
+      { error: "Something went wrong. Please try again later." },
+      { status: 500 }
     );
   }
 }
