@@ -21,6 +21,7 @@ export async function getStaff() {
     .from("staff_profiles")
     .select("user_id, role, club_slugs")
     .eq("user_id", claims.sub)
+    .eq("is_active", true)
     .maybeSingle();
 
   if (staffError) {
