@@ -39,12 +39,18 @@ export async function GET() {
 
     const members = await Promise.all(
       (profiles ?? []).map(async (profile) => {
-        const { data } = await supabaseAdmin.auth.admin.getUserById(
-          profile.user_id
-        );
+        const { data, error: userError } =
+          await supabaseAdmin.auth.admin.getUserById(profile.user_id);
+
+        if (userError) {
+          console.error("Could not load staff user:", userError.message);
+        }
+
+        const fullName = data.user?.user_metadata?.full_name;
 
         return {
           userId: profile.user_id,
+          fullName: typeof fullName === "string" ? fullName : null,
           email: data.user?.email ?? null,
           role: profile.role,
           clubSlugs: profile.club_slugs,
@@ -63,6 +69,7 @@ export async function GET() {
     );
   }
 }
+
 
 export async function POST(request: Request) {
   try {
@@ -104,14 +111,23 @@ export async function POST(request: Request) {
 
     const data = body as Record<string, unknown>;
 
+    const fullName =
+      typeof data.fullName === "string" ? data.fullName.trim() : "";
+
     const email =
       typeof data.email === "string"
         ? data.email.trim().toLowerCase()
         : "";
 
     const role = data.role;
-
     const clubSlugs = data.clubSlugs;
+
+    if (!fullName || fullName.length > 100) {
+      return NextResponse.json(
+        { error: "Enter a valid staff member name." },
+        { status: 400 }
+      );
+    }
 
     if (
       !email ||
@@ -139,40 +155,64 @@ export async function POST(request: Request) {
       clubSlugs.length === 0 ||
       clubSlugs.length > validClubs.length ||
       !clubSlugs.every(
-        (club): club is string =>
+        (club) =>
           typeof club === "string" &&
           validClubs.includes(club as (typeof validClubs)[number])
       ) ||
       new Set(clubSlugs).size !== clubSlugs.length
     ) {
       return NextResponse.json(
-        { error: "Select one or more valid clubs without duplicates." },
+        { error: "Select valid clubs without duplicates." },
         { status: 400 }
       );
     }
 
-    const redirectTo = new URL("/auth/callback", request.url).toString();
-
     const { data: invitation, error: invitationError } =
-      await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
-        redirectTo,
+      await supabaseAdmin.auth.admin.generateLink({
+        type: "invite",
+        email,
+        options: {
+          data: {
+            full_name: fullName,
+          },
+          redirectTo: new URL(
+            "/auth/confirm?next=/auth/set-password",
+            request.url
+          ).toString(),
+        },
       });
 
-    if (invitationError || !invitation.user) {
+    if (
+      invitationError ||
+      !invitation.user ||
+      !invitation.properties?.hashed_token
+    ) {
       console.error(
-        "Staff invitation failed:",
+        "Staff invitation generation failed:",
         invitationError?.message
       );
 
       return NextResponse.json(
         {
           error:
-            invitationError?.message ||
-            "Could not send the staff invitation. The email may already have an account.",
+            invitationError?.message ??
+            "Could not generate the staff invitation.",
         },
         { status: 400 }
       );
     }
+
+    const invitationUrl = new URL("/auth/confirm", request.url);
+
+    invitationUrl.searchParams.set(
+      "token_hash",
+      invitation.properties.hashed_token
+    );
+    invitationUrl.searchParams.set("type", "invite");
+    invitationUrl.searchParams.set(
+      "next",
+      "/auth/set-password"
+    );
 
     const { error: profileError } = await supabaseAdmin
       .from("staff_profiles")
@@ -184,25 +224,28 @@ export async function POST(request: Request) {
       });
 
     if (profileError) {
-      console.error("Staff profile creation failed:", {
-        userId: invitation.user.id,
-        message: profileError.message,
-      });
+      console.error(
+        "Staff profile creation failed:",
+        profileError.message
+      );
+
+      await supabaseAdmin.auth.admin.deleteUser(
+        invitation.user.id
+      );
 
       return NextResponse.json(
-        {
-          error:
-            "The invitation was sent, but the staff profile could not be created. Please contact the administrator before sending another invitation.",
-        },
+        { error: "Could not create the staff profile." },
         { status: 500 }
       );
     }
 
     return NextResponse.json(
       {
-        message: "Staff invitation sent successfully.",
+        message: "Invitation link generated successfully.",
+        invitationUrl: invitationUrl.toString(),
         staff: {
           userId: invitation.user.id,
+          fullName,
           email: invitation.user.email,
           role,
           clubSlugs,
@@ -215,7 +258,7 @@ export async function POST(request: Request) {
     console.error("Staff management POST failed:", error);
 
     return NextResponse.json(
-      { error: "Unable to invite staff member." },
+      { error: "Unable to generate staff invitation." },
       { status: 500 }
     );
   }
@@ -370,6 +413,94 @@ export async function PATCH(request: Request) {
 
     return NextResponse.json(
       { error: "Unable to update staff member." },
+      { status: 500 }
+    );
+  }
+}
+
+
+export async function DELETE(request: Request) {
+  try {
+    const staff = await getStaff();
+
+    if (!staff || staff.role !== "admin") {
+      return NextResponse.json(
+        { error: "Administrator access required." },
+        { status: 403 }
+      );
+    }
+
+    const body: unknown = await request.json().catch(() => null);
+
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json(
+        { error: "Invalid deletion details." },
+        { status: 400 }
+      );
+    }
+
+    const data = body as Record<string, unknown>;
+    const userId = typeof data.userId === "string" ? data.userId : "";
+
+    if (
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        userId
+      )
+    ) {
+      return NextResponse.json(
+        { error: "Invalid staff user ID." },
+        { status: 400 }
+      );
+    }
+
+    if (userId === staff.userId) {
+      return NextResponse.json(
+        { error: "You cannot delete your own administrator account." },
+        { status: 400 }
+      );
+    }
+
+    const { data: existing, error: lookupError } = await supabaseAdmin
+      .from("staff_profiles")
+      .select("user_id, role")
+      .eq("user_id", userId)
+      .maybeSingle();
+
+    if (lookupError || !existing) {
+      return NextResponse.json(
+        { error: "Staff member not found." },
+        { status: 404 }
+      );
+    }
+
+    if (existing.role === "admin") {
+      return NextResponse.json(
+        { error: "Administrator accounts cannot be deleted here." },
+        { status: 403 }
+      );
+    }
+
+    const { error: deleteError } =
+      await supabaseAdmin.auth.admin.deleteUser(userId);
+
+    if (deleteError) {
+      console.error("Staff account deletion failed:", deleteError.message);
+
+      return NextResponse.json(
+        { error: "Could not permanently delete the staff account." },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({
+      message: "Staff account permanently deleted.",
+      userId,
+    });
+  } catch (error) {
+    console.error("Staff management DELETE failed:", error);
+
+    return NextResponse.json(
+      { error: "Unable to delete staff account." },
       { status: 500 }
     );
   }

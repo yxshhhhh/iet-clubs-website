@@ -3,6 +3,7 @@
 
 import CreateEventForm from "./CreateEventForm";
 import { useEffect, useMemo, useState } from "react";
+import StaffManagement from "./StaffManagement";
 
 type Application = {
   id: string;
@@ -465,6 +466,7 @@ export default function DashboardContent() {
 
   return (
     <div className="space-y-12">
+      {data.staff.role === "admin" && <StaffManagement />}
       {/* Statistics */}
       <section>
         <div className="mb-5 flex items-center justify-between">
