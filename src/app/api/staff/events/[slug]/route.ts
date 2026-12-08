@@ -158,6 +158,56 @@ export async function PATCH(
       );
     }
 
+    // Archived events can only be restored through an explicit unarchive request.
+    // Registrations remain closed after restoration.
+    if (event.event_status === "archived") {
+      if (
+        Object.keys(data).length !== 1 ||
+        data.event_status !== "upcoming"
+      ) {
+        return NextResponse.json(
+          {
+            error:
+              'This event is archived. To restore it, send only { "event_status": "upcoming" }.',
+          },
+          { status: 409 }
+        );
+      }
+
+      const { data: restoredEvent, error: restoreError } =
+        await supabaseAdmin
+          .from("events")
+          .update({
+            event_status: "upcoming",
+            registration_status: "closed",
+            updated_at: new Date().toISOString(),
+          })
+          .eq("slug", slug)
+          .select("slug, title, event_status, registration_status")
+          .single();
+
+      if (restoreError) {
+        console.error("Event unarchive failed:", restoreError.message);
+        return NextResponse.json(
+          { error: "Could not unarchive the event." },
+          { status: 500 }
+        );
+      }
+
+      return NextResponse.json({
+        message: "Event unarchived successfully. Registrations remain closed.",
+        event: restoredEvent,
+      });
+    }
+
+    // Archiving must use DELETE so registrations are always closed.
+    if (data.event_status === "archived") {
+      return NextResponse.json(
+        { error: "Use the archive action to archive an event." },
+        { status: 400 }
+      );
+    }
+
     const updates: Record<string, unknown> = {};
 
     if ("title" in data) {
@@ -310,6 +360,111 @@ export async function PATCH(
 
     return NextResponse.json(
       { error: "Unable to update the event." },
+      { status: 500 }
+    );
+  }
+}
+
+
+export async function DELETE(
+  _request: Request,
+  { params }: RouteContext
+) {
+  try {
+    const staff = await getStaff();
+
+    if (!staff) {
+      return NextResponse.json(
+        { error: "Unauthorized. Please log in." },
+        { status: 401 }
+      );
+    }
+
+    if (staff.role !== "admin" && staff.role !== "mentor") {
+      return NextResponse.json(
+        { error: "You are not allowed to archive events." },
+        { status: 403 }
+      );
+    }
+
+    const { slug } = await params;
+
+    if (!slug || slug.length > 100) {
+      return NextResponse.json(
+        { error: "Invalid event slug." },
+        { status: 400 }
+      );
+    }
+
+    const { data: event, error: lookupError } = await supabaseAdmin
+      .from("events")
+      .select("slug, title, club_slug, event_status")
+      .eq("slug", slug)
+      .maybeSingle();
+
+    if (lookupError) {
+      console.error("Event lookup failed:", lookupError.message);
+
+      return NextResponse.json(
+        { error: "Could not load the event." },
+        { status: 500 }
+      );
+    }
+
+    if (!event) {
+      return NextResponse.json(
+        { error: "Event not found." },
+        { status: 404 }
+      );
+    }
+
+    if (
+      staff.role === "mentor" &&
+      !(staff.clubSlugs ?? []).includes(event.club_slug)
+    ) {
+      return NextResponse.json(
+        { error: "You can only archive events for your assigned clubs." },
+        { status: 403 }
+      );
+    }
+
+    if (event.event_status === "archived") {
+      return NextResponse.json(
+        { error: "This event is already archived." },
+        { status: 409 }
+      );
+    }
+
+    const { data: archivedEvent, error: archiveError } =
+      await supabaseAdmin
+        .from("events")
+        .update({
+          event_status: "archived",
+          registration_status: "closed",
+          updated_at: new Date().toISOString(),
+        })
+        .eq("slug", slug)
+        .select("slug, title, event_status, registration_status")
+        .single();
+
+    if (archiveError) {
+      console.error("Event archive failed:", archiveError.message);
+
+      return NextResponse.json(
+        { error: "Could not archive the event." },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({
+      message: "Event archived successfully.",
+      event: archivedEvent,
+    });
+  } catch (error) {
+    console.error("Event archive failed:", error);
+
+    return NextResponse.json(
+      { error: "Unable to archive the event." },
       { status: 500 }
     );
   }

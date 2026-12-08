@@ -281,6 +281,103 @@ export default function DashboardContent() {
     }
   }
 
+
+  async function archiveEvent() {
+      if (!selectedEvent) return;
+
+      const confirmed = window.confirm(
+        `Are you sure you want to archive "${selectedEvent.title}"? Registrations will be closed.`
+      );
+
+      if (!confirmed) return;
+
+      setEventSaving(true);
+      setEventError("");
+      setEventSuccess("");
+
+      try {
+        const response = await fetch(
+          `/api/staff/events/${encodeURIComponent(selectedEvent.slug)}`,
+          { method: "DELETE" }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.error || "Could not archive the event.");
+        }
+
+        setSelectedEvent(null);
+        setEventForm(null);
+
+        await loadDashboard();
+      } catch (error) {
+        setEventError(
+          error instanceof Error ? error.message : "Something went wrong."
+        );
+      } finally {
+        setEventSaving(false);
+      }
+    }
+
+
+  async function unarchiveEvent() {
+    if (!selectedEvent) return;
+
+    const confirmed = window.confirm(
+      `Are you sure you want to unarchive "${selectedEvent.title}"? Registrations will remain closed.`
+    );
+
+    if (!confirmed) return;
+
+    setEventSaving(true);
+    setEventError("");
+    setEventSuccess("");
+
+    try {
+      const response = await fetch(
+        `/api/staff/events/${encodeURIComponent(selectedEvent.slug)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ event_status: "upcoming" }),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Could not unarchive the event.");
+      }
+
+      setSelectedEvent({
+        ...selectedEvent,
+        eventStatus: "upcoming",
+        registrationStatus: "closed",
+      });
+      setEventForm((current) =>
+        current
+          ? {
+              ...current,
+              eventStatus: "upcoming",
+              registrationStatus: "closed",
+            }
+          : current
+      );
+      setEventSuccess(
+        "Event unarchived successfully. Registrations remain closed."
+      );
+
+      await loadDashboard();
+    } catch (error) {
+      setEventError(
+        error instanceof Error ? error.message : "Something went wrong."
+      );
+    } finally {
+      setEventSaving(false);
+    }
+  }
+
   async function loadDashboard() {
     setLoading(true);
     setError("");
@@ -981,7 +1078,7 @@ export default function DashboardContent() {
                   Event title
                 </span>
                 <input
-                  disabled={!canReview}
+                  disabled={!canReview || selectedEvent.eventStatus === "archived"}
                   value={eventForm.title}
                   onChange={(event) =>
                     setEventForm((current) =>
@@ -999,7 +1096,7 @@ export default function DashboardContent() {
                   Category
                 </span>
                 <input
-                  disabled={!canReview}
+                  disabled={!canReview || selectedEvent.eventStatus === "archived"}
                   value={eventForm.category}
                   onChange={(event) =>
                     setEventForm((current) =>
@@ -1017,7 +1114,7 @@ export default function DashboardContent() {
                   Location
                 </span>
                 <input
-                  disabled={!canReview}
+                  disabled={!canReview || selectedEvent.eventStatus === "archived"}
                   value={eventForm.location}
                   onChange={(event) =>
                     setEventForm((current) =>
@@ -1036,7 +1133,7 @@ export default function DashboardContent() {
                 </span>
                 <input
                   type="date"
-                  disabled={!canReview}
+                  disabled={!canReview || selectedEvent.eventStatus === "archived"}
                   value={eventForm.eventDate}
                   onChange={(event) =>
                     setEventForm((current) =>
@@ -1055,7 +1152,7 @@ export default function DashboardContent() {
                 </span>
                 <input
                   type="time"
-                  disabled={!canReview}
+                  disabled={!canReview || selectedEvent.eventStatus === "archived"}
                   value={eventForm.eventTime}
                   onChange={(event) =>
                     setEventForm((current) =>
@@ -1074,7 +1171,7 @@ export default function DashboardContent() {
                 </span>
                 <input
                   type="datetime-local"
-                  disabled={!canReview}
+                  disabled={!canReview || selectedEvent.eventStatus === "archived"}
                   value={eventForm.registrationDeadline}
                   onChange={(event) =>
                     setEventForm((current) =>
@@ -1095,7 +1192,7 @@ export default function DashboardContent() {
                   Description
                 </span>
                 <textarea
-                  disabled={!canReview}
+                  disabled={!canReview || selectedEvent.eventStatus === "archived"}
                   rows={4}
                   value={eventForm.description}
                   onChange={(event) =>
@@ -1114,7 +1211,7 @@ export default function DashboardContent() {
                   Registration status
                 </span>
                 <select
-                  disabled={!canReview}
+                  disabled={!canReview || selectedEvent.eventStatus === "archived"}
                   value={eventForm.registrationStatus}
                   onChange={(event) =>
                     setEventForm((current) =>
@@ -1140,7 +1237,7 @@ export default function DashboardContent() {
                   Event status
                 </span>
                 <select
-                  disabled={!canReview}
+                  disabled={!canReview || selectedEvent.eventStatus === "archived"}
                   value={eventForm.eventStatus}
                   onChange={(event) =>
                     setEventForm((current) =>
@@ -1157,7 +1254,7 @@ export default function DashboardContent() {
                   <option value="upcoming">Upcoming</option>
                   <option value="completed">Completed</option>
                   <option value="cancelled">Cancelled</option>
-                  <option value="archived">Archived</option>
+
                 </select>
               </label>
             </div>
@@ -1175,7 +1272,7 @@ export default function DashboardContent() {
                   </button>
                 )}
 
-              {canReview && (
+              {canReview && eventForm.eventStatus !== "archived" && (
                 <button
                   type="button"
                   disabled={eventSaving}
@@ -1183,6 +1280,28 @@ export default function DashboardContent() {
                   className="rounded-xl bg-blue-500 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-400 disabled:opacity-50"
                 >
                   {eventSaving ? "Saving..." : "Save changes"}
+                </button>
+              )}
+
+              {canReview && eventForm.eventStatus === "archived" && (
+                <button
+                  type="button"
+                  disabled={eventSaving}
+                  onClick={unarchiveEvent}
+                  className="rounded-xl border border-emerald-500/30 px-5 py-3 text-sm font-medium text-emerald-400 transition hover:bg-emerald-500/10 disabled:opacity-50"
+                >
+                  {eventSaving ? "Unarchiving..." : "Unarchive event"}
+                </button>
+              )}
+
+              {canReview && eventForm.eventStatus !== "archived" && (
+                <button
+                  type="button"
+                  disabled={eventSaving}
+                  onClick={archiveEvent}
+                  className="rounded-xl border border-red-500/30 px-5 py-3 text-sm font-medium text-red-400 transition hover:bg-red-500/10 disabled:opacity-50"
+                >
+                  {eventSaving ? "Archiving..." : "Archive event"}
                 </button>
               )}
             </div>
