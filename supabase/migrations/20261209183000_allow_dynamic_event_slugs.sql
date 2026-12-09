@@ -1,0 +1,2 @@
+ALTER TABLE public.event_registrations
+DROP CONSTRAINT IF EXISTS event_registrations_event_slug_check;
