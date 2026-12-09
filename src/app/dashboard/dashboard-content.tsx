@@ -1,6 +1,7 @@
 
 "use client";
-
+import GalleryManagement from "./GalleryManagement";
+import RegistrationsManagement from "./RegistrationsManagement";
 import CreateEventForm from "./CreateEventForm";
 import { useEffect, useMemo, useState } from "react";
 import StaffManagement from "./StaffManagement";
@@ -281,45 +282,43 @@ export default function DashboardContent() {
     }
   }
 
-
   async function archiveEvent() {
-      if (!selectedEvent) return;
+    if (!selectedEvent) return;
 
-      const confirmed = window.confirm(
-        `Are you sure you want to archive "${selectedEvent.title}"? Registrations will be closed.`
+    const confirmed = window.confirm(
+      `Are you sure you want to archive "${selectedEvent.title}"? Registrations will be closed.`
+    );
+
+    if (!confirmed) return;
+
+    setEventSaving(true);
+    setEventError("");
+    setEventSuccess("");
+
+    try {
+      const response = await fetch(
+        `/api/staff/events/${encodeURIComponent(selectedEvent.slug)}`,
+        { method: "DELETE" }
       );
 
-      if (!confirmed) return;
+      const result = await response.json();
 
-      setEventSaving(true);
-      setEventError("");
-      setEventSuccess("");
-
-      try {
-        const response = await fetch(
-          `/api/staff/events/${encodeURIComponent(selectedEvent.slug)}`,
-          { method: "DELETE" }
-        );
-
-        const result = await response.json();
-
-        if (!response.ok) {
-          throw new Error(result.error || "Could not archive the event.");
-        }
-
-        setSelectedEvent(null);
-        setEventForm(null);
-
-        await loadDashboard();
-      } catch (error) {
-        setEventError(
-          error instanceof Error ? error.message : "Something went wrong."
-        );
-      } finally {
-        setEventSaving(false);
+      if (!response.ok) {
+        throw new Error(result.error || "Could not archive the event.");
       }
-    }
 
+      setSelectedEvent(null);
+      setEventForm(null);
+
+      await loadDashboard();
+    } catch (error) {
+      setEventError(
+        error instanceof Error ? error.message : "Something went wrong."
+      );
+    } finally {
+      setEventSaving(false);
+    }
+  }
 
   async function unarchiveEvent() {
     if (!selectedEvent) return;
@@ -564,6 +563,18 @@ export default function DashboardContent() {
   return (
     <div className="space-y-12">
       {data.staff.role === "admin" && <StaffManagement />}
+
+     {canReview && (
+       <GalleryManagement
+         role={data.staff.role}
+         events={data.events.map((event) => ({
+           slug: event.slug,
+           title: event.title,
+           clubSlug: event.clubSlug,
+         }))}
+       />
+     )}
+
       {/* Statistics */}
       <section>
         <div className="mb-5 flex items-center justify-between">
@@ -867,77 +878,9 @@ export default function DashboardContent() {
         </div>
       )}
 
-      {/* Registrations */}
-      <section>
-        <SectionHeading
-          title="Event registrations"
-          subtitle="Students registered for campus events."
-          count="Latest 5"
-        />
-
-        <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#111114]">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-left text-sm">
-              <thead>
-                <tr className="border-b border-white/10 bg-white/[0.035] text-xs uppercase tracking-wider text-zinc-500">
-                  <th className="px-6 py-4 font-medium">Student</th>
-                  <th className="px-6 py-4 font-medium">Event</th>
-                  <th className="px-6 py-4 font-medium">Department</th>
-                  <th className="px-6 py-4 font-medium">Date</th>
-                  <th className="px-6 py-4 font-medium">Status</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {data.registrations.map((registration) => {
-                  const event = data.events.find(
-                    (item) => item.slug === registration.event_slug
-                  );
-
-                  return (
-                    <tr
-                      key={registration.id}
-                      className="border-b border-white/[0.06] transition hover:bg-white/[0.025] last:border-0"
-                    >
-                      <td className="px-6 py-5">
-                        <p className="font-medium text-zinc-100">
-                          {registration.full_name}
-                        </p>
-                        <p className="mt-1 text-xs text-zinc-500">
-                          {registration.email}
-                        </p>
-                      </td>
-
-                      <td className="px-6 py-5 text-zinc-300">
-                        {event?.title ?? registration.event_slug}
-                      </td>
-
-                      <td className="px-6 py-5 uppercase text-zinc-400">
-                        {registration.department}
-                      </td>
-
-                      <td className="whitespace-nowrap px-6 py-5 text-zinc-400">
-                        {formatDate(registration.created_at)}
-                      </td>
-
-                      <td className="px-6 py-5">
-                        <Status value={registration.status} />
-                      </td>
-                    </tr>
-                  );
-                })}
-
-                {data.registrations.length === 0 && (
-                  <tr>
-                    <td colSpan={5}>
-                      <EmptyState message="No event registrations have been received yet." />
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+      {/* Registration management */}
+      <section id="registrations">
+        <RegistrationsManagement />
       </section>
 
       {/* Events */}
@@ -1254,7 +1197,6 @@ export default function DashboardContent() {
                   <option value="upcoming">Upcoming</option>
                   <option value="completed">Completed</option>
                   <option value="cancelled">Cancelled</option>
-
                 </select>
               </label>
             </div>

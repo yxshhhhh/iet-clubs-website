@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import GalleryGrid, { type GalleryPhoto } from "@/app/gallery/GalleryGrid";
 
 type EventPageProps = {
   params: Promise<{
@@ -95,6 +96,28 @@ export default async function EventPage({ params }: EventPageProps) {
     notFound();
   }
 
+  const { data: galleryRecords, error: galleryError } = await supabaseAdmin
+    .from("gallery_images")
+    .select("id, caption, storage_path")
+    .eq("event_slug", event.slug)
+    .order("created_at", { ascending: false });
+
+  if (galleryError) {
+    console.error("Event gallery loading failed:", galleryError.message);
+  }
+
+  const galleryImages: GalleryPhoto[] = (galleryRecords ?? []).map((image) => {
+    const { data: publicData } = supabaseAdmin.storage
+      .from("gallery")
+      .getPublicUrl(image.storage_path);
+
+    return {
+      id: image.id,
+      caption: image.caption,
+      publicUrl: publicData.publicUrl,
+    };
+  });
+
   const isUpcoming = event.event_status === "upcoming";
 
   const deadline = event.registration_deadline
@@ -166,8 +189,24 @@ export default async function EventPage({ params }: EventPageProps) {
             </div>
           </div>
 
+          <section className="mt-16 border-t border-white/15 pt-8">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#4D91A4]">
+              Event memories
+            </p>
+
+            <h2 className="mt-3 text-2xl font-medium tracking-tight sm:text-3xl">
+              Moments from this event
+            </h2>
+
+            <p className="mt-3 mb-8 text-sm leading-7 text-[#858990]">
+              Explore photographs captured during {event.title}.
+            </p>
+
+            <GalleryGrid images={galleryImages} />
+          </section>
+
           {registrationOpen ? (
-            <div className="mt-10 rounded-2xl border border-white/10 bg-[#10141C] p-6 sm:p-8">
+            <div className="mt-16 rounded-2xl border border-white/10 bg-[#10141C] p-6 sm:p-8">
               <p className="mb-6 text-xs font-semibold uppercase tracking-[0.2em] text-[#4D91A4]">
                 Event registration
               </p>
@@ -178,7 +217,7 @@ export default async function EventPage({ params }: EventPageProps) {
               />
             </div>
           ) : isUpcoming ? (
-            <div className="mt-10 rounded-2xl border border-white/10 bg-[#10141C] p-6 sm:p-8">
+            <div className="mt-16 rounded-2xl border border-white/10 bg-[#10141C] p-6 sm:p-8">
               <p className="text-sm font-medium text-[#858990]">
                 Registration is currently closed for this event.
               </p>
