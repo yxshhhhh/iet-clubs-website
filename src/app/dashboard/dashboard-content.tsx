@@ -38,6 +38,8 @@ type Event = {
   clubSlug: string;
   category: string;
   description: string;
+  rules: string | null;
+  posterUrl: string | null;
   eventDate: string | null;
   eventTime: string | null;
   location: string;
@@ -50,6 +52,7 @@ type EventForm = {
   title: string;
   category: string;
   description: string;
+  rules: string;
   eventDate: string;
   eventTime: string;
   location: string;
@@ -162,6 +165,8 @@ export default function DashboardContent() {
   const [eventError, setEventError] = useState("");
   const [eventSuccess, setEventSuccess] = useState("");
   const [eventForm, setEventForm] = useState<EventForm | null>(null);
+  const [posterFile, setPosterFile] = useState<File | null>(null);
+  const [posterUploading, setPosterUploading] = useState(false);
 
   const [createEventOpen, setCreateEventOpen] = useState(false);
 
@@ -181,11 +186,12 @@ export default function DashboardContent() {
           .toISOString()
           .slice(0, 16)
       : "";
-
+    setPosterFile(null);
     setEventForm({
       title: event.title,
       category: event.category,
       description: event.description,
+      rules: event.rules ?? "",
       eventDate: event.eventDate ?? "",
       eventTime: event.eventTime?.slice(0, 5) ?? "",
       location: event.location,
@@ -214,6 +220,7 @@ export default function DashboardContent() {
             title: eventForm.title,
             category: eventForm.category,
             description: eventForm.description,
+            rules: eventForm.rules,
             event_date: eventForm.eventDate || null,
             event_time: eventForm.eventTime || null,
             location: eventForm.location,
@@ -242,6 +249,105 @@ export default function DashboardContent() {
       setEventSaving(false);
     }
   }
+
+
+  async function uploadEventPoster() {
+    if (!selectedEvent || !posterFile) return;
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(posterFile.type)) {
+      setEventError("Only JPEG, PNG, and WebP images are allowed.");
+      return;
+    }
+
+    if (posterFile.size > 5 * 1024 * 1024) {
+      setEventError("Poster size must not exceed 5 MB.");
+      return;
+    }
+
+    setPosterUploading(true);
+    setEventError("");
+    setEventSuccess("");
+
+    try {
+      const formData = new FormData();
+      formData.append("poster", posterFile);
+
+      const response = await fetch(
+        `/api/staff/events/${encodeURIComponent(selectedEvent.slug)}/poster`,
+        {
+          method: "POST",
+          body: formData,
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Could not upload the poster.");
+      }
+
+      setSelectedEvent((current) =>
+        current
+          ? { ...current, posterUrl: result.poster_url }
+          : current
+      );
+
+      setPosterFile(null);
+      setEventSuccess("Event poster uploaded successfully.");
+
+      await loadDashboard();
+    } catch (error) {
+      setEventError(
+        error instanceof Error ? error.message : "Something went wrong."
+      );
+    } finally {
+      setPosterUploading(false);
+    }
+  }
+
+  async function removeEventPoster() {
+    if (!selectedEvent || !selectedEvent.posterUrl) return;
+
+    const confirmed = window.confirm(
+      `Remove the poster for "${selectedEvent.title}"?`
+    );
+
+    if (!confirmed) return;
+
+    setPosterUploading(true);
+    setEventError("");
+    setEventSuccess("");
+
+    try {
+      const response = await fetch(
+        `/api/staff/events/${encodeURIComponent(selectedEvent.slug)}/poster`,
+        { method: "DELETE" }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Could not remove the poster.");
+      }
+
+      setSelectedEvent((current) =>
+        current ? { ...current, posterUrl: null } : current
+      );
+
+      setPosterFile(null);
+      setEventSuccess("Event poster removed successfully.");
+
+      await loadDashboard();
+    } catch (error) {
+      setEventError(
+        error instanceof Error ? error.message : "Something went wrong."
+      );
+    } finally {
+      setPosterUploading(false);
+    }
+  }
+
+
 
   async function closeEventRegistrations() {
     if (!selectedEvent) return;
@@ -1148,6 +1254,128 @@ export default function DashboardContent() {
                   className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white outline-none focus:border-blue-400/50 disabled:opacity-60"
                 />
               </label>
+
+              <label className="block sm:col-span-2">
+               <span className="mb-2 block text-xs text-zinc-400">
+                 Event rules (optional)
+               </span>
+
+               <textarea
+                 disabled={!canReview || selectedEvent.eventStatus === "archived"}
+                 rows={5}
+                 maxLength={5000}
+                 value={eventForm.rules}
+                 onChange={(event) =>
+                   setEventForm((current) =>
+                     current
+                       ? { ...current, rules: event.target.value }
+                       : current
+                   )
+                 }
+                 placeholder="Enter event rules, one per line..."
+                 className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white outline-none focus:border-blue-400/50 disabled:opacity-60"
+               />
+
+               <span className="mt-2 block text-xs text-zinc-600">
+                 Leave empty if there are no special rules.
+               </span>
+             </label>
+
+
+              <div className="block sm:col-span-2 rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+                <div className="mb-4">
+                  <h3 className="text-sm font-semibold text-white">
+                    Event poster
+                  </h3>
+                  <p className="mt-1 text-xs text-zinc-500">
+                    Upload an event banner or poster. JPEG, PNG, or WebP, maximum 5 MB.
+                  </p>
+                </div>
+
+                {selectedEvent.posterUrl && (
+                  <div className="mb-5 overflow-hidden rounded-xl border border-white/10 bg-black/20">
+                    <img
+                      src={selectedEvent.posterUrl}
+                      alt={`${selectedEvent.title} poster`}
+                      className="max-h-80 w-full object-contain"
+                    />
+                  </div>
+                )}
+
+                {canReview && selectedEvent.eventStatus !== "archived" && (
+                  <>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      disabled={posterUploading}
+                      onChange={(event) => {
+                        const file = event.target.files?.[0] ?? null;
+
+                        if (!file) {
+                          setPosterFile(null);
+                          return;
+                        }
+
+                        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+                          setEventError("Only JPEG, PNG, and WebP images are allowed.");
+                          event.target.value = "";
+                          return;
+                        }
+
+                        if (file.size > 5 * 1024 * 1024) {
+                          setEventError("Poster size must not exceed 5 MB.");
+                          event.target.value = "";
+                          return;
+                        }
+
+                        setEventError("");
+                        setPosterFile(file);
+                      }}
+                      className="block w-full text-sm text-zinc-400 file:mr-4 file:rounded-lg file:border-0 file:bg-white/10 file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-white/20 disabled:opacity-50"
+                    />
+
+                    {posterFile && (
+                      <p className="mt-3 text-xs text-zinc-400">
+                        Selected: {posterFile.name}
+                      </p>
+                    )}
+
+                    <div className="mt-5 flex flex-wrap gap-3">
+                      <button
+                        type="button"
+                        disabled={!posterFile || posterUploading}
+                        onClick={uploadEventPoster}
+                        className="rounded-xl bg-blue-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-400 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        {posterUploading
+                          ? "Uploading..."
+                          : selectedEvent.posterUrl
+                            ? "Replace poster"
+                            : "Upload poster"}
+                      </button>
+
+                      {selectedEvent.posterUrl && (
+                        <button
+                          type="button"
+                          disabled={posterUploading}
+                          onClick={removeEventPoster}
+                          className="rounded-xl border border-red-500/30 px-5 py-2.5 text-sm font-medium text-red-400 transition hover:bg-red-500/10 disabled:opacity-50"
+                        >
+                          Remove poster
+                        </button>
+                      )}
+                    </div>
+                  </>
+                )}
+
+                {selectedEvent.eventStatus === "archived" && (
+                  <p className="text-xs text-zinc-500">
+                    Unarchive this event to manage its poster.
+                  </p>
+                )}
+              </div>
+
+
 
               <label className="block">
                 <span className="mb-2 block text-xs text-zinc-400">

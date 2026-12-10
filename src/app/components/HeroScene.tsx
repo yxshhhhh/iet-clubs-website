@@ -789,7 +789,7 @@ function ClubSculptures({
 
 
 
-function SpaceStars() {
+export function SpaceStars() {
   const starsRef = useRef<THREE.Group>(null);
 
   // Stable particle positions, per-star twinkle phases, and vertex colours.

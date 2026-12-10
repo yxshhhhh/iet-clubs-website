@@ -1,3 +1,4 @@
+
 import { NextResponse } from "next/server";
 import { getStaff } from "@/lib/staff-auth";
 import { supabaseAdmin } from "@/lib/supabase-admin";
@@ -85,6 +86,7 @@ export async function POST(request: Request) {
       club_slug,
       category,
       description,
+      rules,
       event_date,
       event_time,
       location,
@@ -140,6 +142,17 @@ export async function POST(request: Request) {
     ) {
       return NextResponse.json(
         { error: "Enter a valid event description." },
+        { status: 400 }
+      );
+    }
+
+    if (
+      rules !== undefined &&
+      rules !== null &&
+      (typeof rules !== "string" || rules.length > 5000)
+    ) {
+      return NextResponse.json(
+        { error: "Event rules must be 5000 characters or fewer." },
         { status: 400 }
       );
     }
@@ -209,6 +222,7 @@ export async function POST(request: Request) {
         club_slug,
         category: category.trim(),
         description: description.trim(),
+        rules: typeof rules === "string" ? rules.trim() || null : null,
         event_date,
         event_time,
         location: location.trim(),

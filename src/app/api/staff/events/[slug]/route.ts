@@ -252,6 +252,23 @@ export async function PATCH(
       updates.description = data.description.trim();
     }
 
+    if ("rules" in data) {
+     if (
+       data.rules !== null &&
+       (typeof data.rules !== "string" || data.rules.length > 5000)
+     ) {
+       return NextResponse.json(
+         { error: "Event rules must be 5000 characters or fewer." },
+         { status: 400 }
+       );
+     }
+
+     updates.rules =
+       typeof data.rules === "string"
+         ? data.rules.trim() || null
+         : null;
+   }
+
     if ("event_date" in data) {
       if (data.event_date !== null && !isValidDate(data.event_date)) {
         return NextResponse.json(

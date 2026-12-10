@@ -20,7 +20,7 @@ export async function GET() {
     const eventsResult = await supabaseAdmin
       .from("events")
       .select(
-        "slug, title, club_slug, category, description, event_date, event_time, location, registration_deadline, registration_status, event_status"
+        "slug, title, club_slug, category, description, rules, poster_url, event_date, event_time, location, registration_deadline, registration_status, event_status"
       )
       .order("created_at", { ascending: false });
 
@@ -110,6 +110,8 @@ export async function GET() {
       clubSlug: event.club_slug,
       category: event.category,
       description: event.description,
+      rules: event.rules,
+      posterUrl: event.poster_url,
       eventDate: event.event_date,
       eventTime: event.event_time,
       location: event.location,

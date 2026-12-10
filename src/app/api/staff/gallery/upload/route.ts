@@ -1,16 +1,19 @@
 
 import { NextResponse } from "next/server";
+import sharp from "sharp";
 import { getStaff } from "@/lib/staff-auth";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
-const allowedTypes = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-} as const;
+const allowedTypes = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+] as const;
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const MAX_FILES = 10;
+const MAX_IMAGE_WIDTH = 1920;
+const WEBP_QUALITY = 82;
 
 export async function POST(request: Request) {
   try {
@@ -36,7 +39,10 @@ export async function POST(request: Request) {
     const eventSlug = formData.get("event_slug");
     const rawCaption = formData.get("caption");
 
-    if (files.length === 0 || files.some((file) => !(file instanceof File))) {
+    if (
+      files.length === 0 ||
+      files.some((file) => !(file instanceof File))
+    ) {
       return NextResponse.json(
         { error: "Select at least one image." },
         { status: 400 }
@@ -45,7 +51,9 @@ export async function POST(request: Request) {
 
     if (files.length > MAX_FILES) {
       return NextResponse.json(
-        { error: `You can upload a maximum of ${MAX_FILES} photos at once.` },
+        {
+          error: `You can upload a maximum of ${MAX_FILES} photos at once.`,
+        },
         { status: 400 }
       );
     }
@@ -127,7 +135,9 @@ export async function POST(request: Request) {
       }
 
       if (
-        !Object.prototype.hasOwnProperty.call(allowedTypes, file.type)
+        !allowedTypes.includes(
+          file.type as (typeof allowedTypes)[number]
+        )
       ) {
         failed.push({
           name: file.name,
@@ -136,17 +146,45 @@ export async function POST(request: Request) {
         continue;
       }
 
-      const extension =
-        allowedTypes[file.type as keyof typeof allowedTypes];
+      let optimizedBuffer: Buffer;
+
+      try {
+        optimizedBuffer = await sharp(
+          Buffer.from(await file.arrayBuffer())
+        )
+          .rotate()
+          .resize({
+            width: MAX_IMAGE_WIDTH,
+            height: MAX_IMAGE_WIDTH,
+            fit: "inside",
+            withoutEnlargement: true,
+          })
+          .webp({
+            quality: WEBP_QUALITY,
+            effort: 4,
+          })
+          .toBuffer();
+      } catch (imageError) {
+        console.error(
+          "Gallery image processing failed:",
+          imageError
+        );
+
+        failed.push({
+          name: file.name,
+          error: "This image could not be processed. Try another image.",
+        });
+        continue;
+      }
 
       const storagePath =
-        `${event.club_slug}/${crypto.randomUUID()}.${extension}`;
+        `${event.club_slug}/${crypto.randomUUID()}.webp`;
 
       const { error: uploadError } = await supabaseAdmin.storage
         .from("gallery")
-        .upload(storagePath, file, {
-          contentType: file.type,
-          cacheControl: "3600",
+        .upload(storagePath, optimizedBuffer, {
+          contentType: "image/webp",
+          cacheControl: "31536000",
           upsert: false,
         });
 
