@@ -1,7 +1,7 @@
 
 import "server-only";
 
-import { NextResponse } from "next/server";
+import { connection, NextResponse } from "next/server";
 import {
   Document,
   HeadingLevel,
@@ -68,6 +68,7 @@ function cell(text: string, bold = false): TableCell {
 }
 
 export async function GET(request: Request) {
+  await connection();
   try {
     const staff = await getStaff();
 

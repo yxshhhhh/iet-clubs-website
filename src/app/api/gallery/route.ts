@@ -1,8 +1,9 @@
 
-import { NextResponse } from "next/server";
+import { connection, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
 export async function GET(request: Request) {
+  await connection();
   try {
     const { searchParams } = new URL(request.url);
     const eventSlug = searchParams.get("event");

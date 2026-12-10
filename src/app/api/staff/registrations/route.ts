@@ -1,11 +1,12 @@
 
-import { NextResponse } from "next/server";
+import { connection, NextResponse } from "next/server";
 import { getStaff } from "@/lib/staff-auth";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
 const PAGE_SIZE = 20;
 
 export async function GET(request: Request) {
+  await connection();
   try {
     const staff = await getStaff();
 

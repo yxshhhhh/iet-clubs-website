@@ -5,6 +5,7 @@ import RegistrationsManagement from "./RegistrationsManagement";
 import CreateEventForm from "./CreateEventForm";
 import { useEffect, useMemo, useState } from "react";
 import StaffManagement from "./StaffManagement";
+import AnnouncementManagement from "./AnnouncementManagement";
 
 type Application = {
   id: string;
@@ -669,6 +670,16 @@ export default function DashboardContent() {
   return (
     <div className="space-y-12">
       {data.staff.role === "admin" && <StaffManagement />}
+
+      <AnnouncementManagement
+      role={data.staff.role}
+      clubSlugs={data.staff.clubSlugs}
+      events={data.events.map((event) => ({
+        slug: event.slug,
+        title: event.title,
+        clubSlug: event.clubSlug,
+      }))}
+    />
 
      {canReview && (
        <GalleryManagement
