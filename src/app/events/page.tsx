@@ -9,10 +9,10 @@ export default async function EventsPage() {
   const { data, error } = await supabaseAdmin
     .from("events")
     .select(
-      "slug, title, category, description, event_date, event_time, location, event_status"
+      "slug, title, category, description, event_date, event_time, location, event_status, created_at"
     )
     .in("event_status", ["upcoming", "completed"])
-    .order("event_date", { ascending: true });
+    .order("created_at", { ascending: false });
 
   if (error) {
     console.error("Public events query failed:", error.message);

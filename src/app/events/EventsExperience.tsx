@@ -62,6 +62,7 @@ function formatDate(value: string | null) {
   });
 }
 
+
 function formatTime(value: string | null) {
   if (!value) return "Time to be announced";
 
@@ -80,18 +81,22 @@ function formatTime(value: string | null) {
     return "Time to be announced";
   }
 
-  return new Date(2000, 0, 1, hour, minute).toLocaleTimeString("en-IN", {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  });
+  const period = hour >= 12 ? "PM" : "AM";
+  const displayHour = hour % 12 || 12;
+
+  return `${displayHour}:${String(minute).padStart(2, "0")} ${period}`;
 }
 
+
 /* Deterministic pseudo-random values keep stars stable during hydration. */
+
 function seededValue(seed: number) {
   const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
-  return value - Math.floor(value);
+  const result = value - Math.floor(value);
+
+  return Math.round(result * 1_000_000) / 1_000_000;
 }
+
 
 const stars = Array.from({ length: 180 }, (_, index) => ({
   id: index,
@@ -117,7 +122,7 @@ function Starfield({
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
     >
       {stars.map((star) => (
         <span
@@ -249,6 +254,191 @@ const sparkSymbols = ["✦", "✧", "✳", "◈"];
 const sparkColors = ["#80D8FF", "#C5A3FF", "#8DE4B0", "#FF8EAA"];
 
 /* -------------------------------------------------------
+   Cinematic featured event atmosphere
+------------------------------------------------------- */
+
+function FeaturedEventAtmosphere({
+  accent,
+  reduceMotion,
+}: {
+  accent: string;
+  reduceMotion: boolean | null;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+    >
+      {/* Deep atmospheric gradient */}
+      <div
+        className="absolute inset-0"
+        style={{
+          background: `
+            radial-gradient(ellipse at 76% 36%, ${accent}24 0%, transparent 43%),
+            radial-gradient(ellipse at 30% 5%, ${accent}12 0%, transparent 48%),
+            linear-gradient(125deg, #0A1220 5%, #0B1728 55%, #080D19 100%)
+          `,
+        }}
+      />
+
+      {/* Central glowing core */}
+      <motion.div
+        className="absolute right-[13%] top-[12%] h-44 w-44 rounded-full blur-[2px] sm:right-[19%] sm:top-[8%] sm:h-64 sm:w-64"
+        style={{
+          background: `radial-gradient(circle, ${accent}55 0%, ${accent}20 32%, transparent 70%)`,
+          boxShadow: `0 0 90px 25px ${accent}12`,
+        }}
+        animate={
+          reduceMotion
+            ? undefined
+            : {
+                scale: [0.9, 1.12, 0.9],
+                opacity: [0.65, 1, 0.65],
+              }
+        }
+        transition={{
+          duration: 7,
+          repeat: Infinity,
+          ease: "easeInOut",
+        }}
+      />
+
+      {/* Outer orbital ring */}
+      <motion.div
+        className="absolute right-[5%] top-[-13%] h-64 w-64 rounded-full border sm:right-[10%] sm:top-[-22%] sm:h-[390px] sm:w-[390px]"
+        style={{
+          borderColor: `${accent}30`,
+          transform: "rotate(-24deg) scaleY(0.55)",
+        }}
+        animate={reduceMotion ? undefined : { rotate: [-24, 336] }}
+        transition={{
+          duration: 55,
+          repeat: Infinity,
+          ease: "linear",
+        }}
+      />
+
+      {/* Inner orbital ring */}
+      <motion.div
+        className="absolute right-[11%] top-[-4%] h-48 w-48 rounded-full border sm:right-[16%] sm:top-[-12%] sm:h-[300px] sm:w-[300px]"
+        style={{
+          borderColor: `${accent}45`,
+          transform: "rotate(35deg) scaleY(0.55)",
+        }}
+        animate={reduceMotion ? undefined : { rotate: [35, -325] }}
+        transition={{
+          duration: 42,
+          repeat: Infinity,
+          ease: "linear",
+        }}
+      />
+
+      {/* Fine orbital path */}
+      <div
+        className="absolute right-[2%] top-[16%] h-36 w-72 rounded-[50%] border sm:right-[8%] sm:top-[12%] sm:h-52 sm:w-[430px]"
+        style={{
+          borderColor: `${accent}20`,
+          transform: "rotate(-20deg)",
+        }}
+      />
+
+      {/* Diagonal cinematic light beam */}
+      <motion.div
+        className="absolute right-[-12%] top-[36%] h-px w-[85%] origin-right rotate-[-24deg]"
+        style={{
+          background: `linear-gradient(90deg, transparent, ${accent}15, ${accent}85, transparent)`,
+          boxShadow: `0 0 18px ${accent}70`,
+        }}
+        animate={
+          reduceMotion
+            ? undefined
+            : {
+                opacity: [0.3, 0.9, 0.3],
+                scaleX: [0.75, 1, 0.75],
+              }
+        }
+        transition={{
+          duration: 6,
+          repeat: Infinity,
+          ease: "easeInOut",
+        }}
+      />
+
+      {/* Atmospheric light rays */}
+      <div
+        className="absolute right-[20%] top-0 h-[75%] w-px rotate-[28deg]"
+        style={{
+          background: `linear-gradient(to bottom, transparent, ${accent}30, transparent)`,
+          filter: "blur(2px)",
+        }}
+      />
+
+      <div
+        className="absolute right-[34%] top-[-10%] h-[80%] w-px rotate-[28deg]"
+        style={{
+          background: `linear-gradient(to bottom, transparent, ${accent}18, transparent)`,
+          filter: "blur(3px)",
+        }}
+      />
+
+      {/* Floating light particles */}
+      {Array.from({ length: 16 }, (_, particleIndex) => {
+        const x = (particleIndex * 37 + 13) % 100;
+        const y = (particleIndex * 61 + 17) % 75;
+        const size = particleIndex % 4 === 0 ? 3 : 2;
+
+        return (
+          <motion.span
+            key={particleIndex}
+            className="absolute rounded-full"
+            style={{
+              left: `${x}%`,
+              top: `${y}%`,
+              width: size,
+              height: size,
+              backgroundColor: accent,
+              boxShadow: `0 0 9px 2px ${accent}70`,
+            }}
+            animate={
+              reduceMotion
+                ? undefined
+                : {
+                    y: [0, -12, 0],
+                    opacity: [0.2, 0.9, 0.2],
+                    scale: [0.8, 1.5, 0.8],
+                  }
+            }
+            transition={{
+              duration: 3 + (particleIndex % 5),
+              delay: particleIndex * 0.23,
+              repeat: Infinity,
+              ease: "easeInOut",
+            }}
+          />
+        );
+      })}
+
+      {/* Fade atmosphere into the event information */}
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            "linear-gradient(to bottom, transparent 15%, rgba(10,18,32,0.12) 38%, rgba(10,18,32,0.88) 76%, #0A1220 100%)",
+        }}
+      />
+
+      {/* Subtle cinematic frame */}
+      <div
+        className="absolute inset-x-0 bottom-0 h-px"
+        style={{
+          background: `linear-gradient(90deg, transparent, ${accent}45, transparent)`,
+        }}
+      />
+    </div>
+  );
+}
+
+/* -------------------------------------------------------
    Interactive event card
 ------------------------------------------------------- */
 
@@ -354,11 +544,19 @@ function EventTile({
         className="relative flex h-full min-h-[270px] flex-col overflow-hidden rounded-2xl border border-white/[0.09] bg-[#0A1220]/95 p-5 outline-none transition-[border-color,background-color,box-shadow] duration-500 hover:border-[var(--event-accent)]/60 hover:bg-[#0D1929] focus-visible:ring-2 focus-visible:ring-[var(--event-accent)] sm:min-h-[300px] sm:p-7"
         aria-label={`Explore ${event.title}`}
       >
+        {/* Cinematic featured atmosphere */}
+        {featured && (
+          <FeaturedEventAtmosphere
+            accent={accent}
+            reduceMotion={reduceMotion}
+          />
+        )}
+
         {/* Cursor-following glow */}
         <div
           ref={glowRef}
           aria-hidden="true"
-          className="pointer-events-none absolute h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-0 blur-3xl transition-opacity duration-500 group-hover:opacity-100"
+          className="pointer-events-none absolute z-[1] h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-0 blur-3xl transition-opacity duration-500 group-hover:opacity-100"
           style={{
             left: "50%",
             top: "50%",
@@ -369,7 +567,7 @@ function EventTile({
         {/* Ambient colour */}
         <motion.div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full blur-[75px]"
+          className="pointer-events-none absolute -right-20 -top-24 z-[1] h-64 w-64 rounded-full blur-[75px]"
           style={{ backgroundColor: accent }}
           initial={{ opacity: 0.07, scale: 0.85 }}
           whileHover={{
@@ -382,7 +580,7 @@ function EventTile({
         {/* Animated top accent */}
         <motion.div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-px"
+          className="pointer-events-none absolute inset-x-0 top-0 z-[2] h-px"
           style={{
             background: `linear-gradient(90deg, transparent, ${accent}, transparent)`,
             transformOrigin: "center",
@@ -395,7 +593,7 @@ function EventTile({
         {/* Decorative orbit */}
         <motion.div
           aria-hidden="true"
-          className="pointer-events-none absolute right-7 top-16 h-16 w-16 rounded-full border opacity-20 transition-opacity duration-300 group-hover:opacity-60"
+          className="pointer-events-none absolute right-7 top-16 z-[2] h-16 w-16 rounded-full border opacity-20 transition-opacity duration-300 group-hover:opacity-60"
           style={{ borderColor: accent }}
           animate={reduceMotion ? undefined : { rotate: 360 }}
           transition={{
@@ -412,7 +610,7 @@ function EventTile({
           />
         </motion.div>
 
-        <div className="relative flex items-start justify-between gap-3">
+        <div className="relative z-10 flex items-start justify-between gap-3">
           <span
             className="rounded-full border px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[0.18em]"
             style={{
@@ -431,7 +629,7 @@ function EventTile({
           </span>
         </div>
 
-        <div className="relative mt-auto pt-14">
+        <div className="relative z-10 mt-auto pt-14">
           <p className="mb-3 flex items-center gap-2 text-[10px] uppercase tracking-[0.17em] text-white/40">
             <motion.span
               className="h-1.5 w-1.5 rounded-full"
