@@ -1,8 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import type { PointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type {
+  CSSProperties,
+  MouseEvent as ReactMouseEvent,
+  PointerEvent,
+} from "react";
 
 type Announcement = {
   id: string;
@@ -278,6 +282,959 @@ function AnnouncementCard({
 }
 
 /* -------------------------------------------------------
+   Interactive hero
+------------------------------------------------------- */
+
+type HeroFilter = "club" | "event" | "important";
+
+type HeroCounts = {
+  all: number;
+  event: number;
+  club: number;
+  college: number;
+  important: number;
+};
+
+type Spark = {
+  id: number;
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+  spin: number;
+  size: number;
+  symbol: string;
+  color: string;
+  kind: "burst" | "trail";
+};
+
+const sparkSymbols = ["✦", "✧", "✳", "◈"];
+const sparkColors = ["#80D8FF", "#C4B5FD", "#6EE7B7", "#FCD34D"];
+
+/* The three floating words around the signal. Each one lights up its
+   matching orbit dot on hover and filters the feed on click. */
+const signalNodes = [
+  {
+    key: "club",
+    eyebrow: "Discover",
+    title: "Club stories",
+    symbol: "◈",
+    position: "left-[1%] top-[14%] text-left",
+    chipSide: "left-2",
+    eyebrowColor: "text-violet-200/65",
+    symbolColor: "text-violet-300",
+    motion: "signal-label-one",
+    unit: ["club post", "club posts"],
+  },
+  {
+    key: "event",
+    eyebrow: "Experience",
+    title: "Upcoming events",
+    symbol: "↗",
+    position: "right-[0%] top-[43%] text-right",
+    chipSide: "right-2",
+    eyebrowColor: "text-[#80D8FF]/65",
+    symbolColor: "text-[#80D8FF]",
+    motion: "signal-label-two",
+    unit: ["event", "events"],
+  },
+  {
+    key: "important",
+    eyebrow: "Keep in mind",
+    title: "Campus updates",
+    symbol: "✦",
+    position: "bottom-[10%] left-[10%] text-left",
+    chipSide: "left-2",
+    eyebrowColor: "text-amber-200/65",
+    symbolColor: "text-amber-300",
+    motion: "signal-label-three",
+    unit: ["alert", "alerts"],
+  },
+] as const;
+
+function depth(value: number) {
+  return { "--depth": value } as CSSProperties;
+}
+
+function useCountUp(target: number, enabled: boolean, reduced: boolean) {
+  const [value, setValue] = useState(0);
+
+  useEffect(() => {
+    if (!enabled) return;
+
+    if (reduced || target === 0) {
+      setValue(target);
+      return;
+    }
+
+    let frame = 0;
+    const start = performance.now();
+    const duration = 900;
+
+    const tick = (now: number) => {
+      const progress = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+
+      setValue(Math.round(target * eased));
+
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+
+    frame = requestAnimationFrame(tick);
+
+    return () => cancelAnimationFrame(frame);
+  }, [target, enabled, reduced]);
+
+  return value;
+}
+
+/* Splits a headline into individual letters so each one can spring up
+   when the cursor passes over it. The gradient is sliced per letter so
+   background-clip:text keeps working on transformed elements. */
+function HeadlineLetters({
+  text,
+  offset = 0,
+  gradient = false,
+}: {
+  text: string;
+  offset?: number;
+  gradient?: boolean;
+}) {
+  const letters = Array.from(text);
+
+  return (
+    <>
+      {letters.map((letter, index) => {
+        if (letter === " ") return " ";
+
+        return (
+          <span
+            key={index}
+            aria-hidden="true"
+            className={`hero-letter ${
+              gradient ? "hero-letter-gradient" : "hero-letter-plain"
+            }`}
+            style={
+              {
+                "--d": `${(offset + index) * 38}ms`,
+                "--gi": index,
+                "--gn": letters.length,
+              } as CSSProperties
+            }
+          >
+            {letter}
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
+function CampusHero({
+  loading,
+  counts,
+  reducedMotion,
+  onPick,
+}: {
+  loading: boolean;
+  counts: HeroCounts;
+  reducedMotion: boolean;
+  onPick: (filter: HeroFilter) => void;
+}) {
+  const rootRef = useRef<HTMLElement>(null);
+  const ctaAnchorRef = useRef<HTMLSpanElement>(null);
+  const ctaRef = useRef<HTMLSpanElement>(null);
+  const sparkId = useRef(0);
+  const lastTrail = useRef({ x: 0, y: 0 });
+
+  const [sparks, setSparks] = useState<Spark[]>([]);
+  const [activeNode, setActiveNode] = useState<HeroFilter | null>(null);
+  const [spin, setSpin] = useState(0);
+  const [pokes, setPokes] = useState(0);
+  const [ring, setRing] = useState(0);
+
+  const updatesCount = useCountUp(counts.all, !loading, reducedMotion);
+  const importantCount = useCountUp(counts.important, !loading, reducedMotion);
+
+  const addSparks = useCallback(
+    (x: number, y: number, count: number, kind: "burst" | "trail") => {
+      const created: Spark[] = Array.from({ length: count }, (_, index) => {
+        sparkId.current += 1;
+
+        const angle =
+          kind === "burst"
+            ? (Math.PI * 2 * index) / count + Math.random() * 0.6
+            : -Math.PI / 2 + (Math.random() - 0.5) * 1.2;
+
+        const distance =
+          kind === "burst"
+            ? 60 + Math.random() * 80
+            : 16 + Math.random() * 22;
+
+        return {
+          id: sparkId.current,
+          x,
+          y,
+          dx: Math.cos(angle) * distance,
+          dy: Math.sin(angle) * distance,
+          spin: (Math.random() - 0.5) * 260,
+          size: kind === "burst" ? 12 + Math.random() * 12 : 9 + Math.random() * 6,
+          symbol: sparkSymbols[Math.floor(Math.random() * sparkSymbols.length)],
+          color: sparkColors[Math.floor(Math.random() * sparkColors.length)],
+          kind,
+        };
+      });
+
+      const ids = new Set(created.map((spark) => spark.id));
+
+      setSparks((previous) => [...previous, ...created].slice(-48));
+
+      window.setTimeout(
+        () => setSparks((previous) => previous.filter((spark) => !ids.has(spark.id))),
+        kind === "burst" ? 1000 : 1150
+      );
+    },
+    []
+  );
+
+  function resetPointer() {
+    const root = rootRef.current;
+
+    if (root) {
+      root.style.setProperty("--px", "0");
+      root.style.setProperty("--py", "0");
+    }
+
+    if (ctaRef.current) ctaRef.current.style.translate = "0px 0px";
+  }
+
+  function handlePointerMove(event: PointerEvent<HTMLElement>) {
+    if (event.pointerType !== "mouse" || reducedMotion) return;
+
+    const root = rootRef.current;
+    if (!root) return;
+
+    const rect = root.getBoundingClientRect();
+
+    /* Parallax: -1 … 1 across the hero */
+    const nx = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
+    const ny = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
+
+    root.style.setProperty("--px", nx.toFixed(3));
+    root.style.setProperty("--py", ny.toFixed(3));
+
+    /* Magnetic button */
+    const anchor = ctaAnchorRef.current;
+    const cta = ctaRef.current;
+
+    if (anchor && cta) {
+      const box = anchor.getBoundingClientRect();
+      const dx = event.clientX - (box.left + box.width / 2);
+      const dy = event.clientY - (box.top + box.height / 2);
+      const distance = Math.hypot(dx, dy);
+      const reach = 160;
+
+      if (distance < reach) {
+        const pull = (1 - distance / reach) * 0.32;
+        cta.style.translate = `${dx * pull}px ${dy * pull}px`;
+      } else {
+        cta.style.translate = "0px 0px";
+      }
+    }
+
+    /* Sparkle trail */
+    const moved = Math.hypot(
+      event.clientX - lastTrail.current.x,
+      event.clientY - lastTrail.current.y
+    );
+
+    if (moved > 44) {
+      lastTrail.current = { x: event.clientX, y: event.clientY };
+      addSparks(event.clientX - rect.left, event.clientY - rect.top, 1, "trail");
+    }
+  }
+
+  function handleClick(event: ReactMouseEvent<HTMLElement>) {
+    if (reducedMotion) return;
+    if ((event.target as HTMLElement).closest("a, button")) return;
+
+    const root = rootRef.current;
+    if (!root) return;
+
+    const rect = root.getBoundingClientRect();
+
+    addSparks(event.clientX - rect.left, event.clientY - rect.top, 9, "burst");
+  }
+
+  function pokeSignal(event: ReactMouseEvent<HTMLButtonElement>) {
+    const next = pokes + 1;
+
+    setPokes(next);
+    setSpin((value) => value + 360);
+    setRing((value) => value + 1);
+
+    if (reducedMotion) return;
+
+    const root = rootRef.current;
+    if (!root) return;
+
+    const rootRect = root.getBoundingClientRect();
+    const rect = event.currentTarget.getBoundingClientRect();
+
+    addSparks(
+      rect.left + rect.width / 2 - rootRect.left,
+      rect.top + rect.height / 2 - rootRect.top,
+      next % 5 === 0 ? 24 : 12,
+      "burst"
+    );
+  }
+
+  const hint =
+    pokes === 0
+      ? "Tap the signal ✳"
+      : pokes < 5
+        ? `Signal boosted ×${pokes}`
+        : pokes < 10
+          ? "The campus is buzzing ✦"
+          : "Okay, you found us ◈";
+
+  return (
+    <>
+      <section
+        ref={rootRef}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={resetPointer}
+        onClick={handleClick}
+        className="relative min-h-[620px] pt-2 pb-10 sm:pt-3 sm:pb-14 lg:min-h-[680px] lg:pt-4 lg:pb-16"
+      >
+        {/* Soft colour atmosphere */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-44 top-12 -z-10 h-[34rem] w-[34rem] rounded-full bg-[#1686B8]/[0.13] blur-[130px]"
+        />
+
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-36 top-0 -z-10 h-[30rem] w-[30rem] rounded-full bg-violet-500/[0.10] blur-[130px]"
+        />
+
+        <div className="relative grid min-h-[520px] min-w-0 items-center gap-12 lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,0.8fr)]">
+          {/* Left: typography and actions */}
+          <div className="relative z-10">
+            <div className="hero-enter flex flex-wrap items-center gap-3">
+              <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#80D8FF]">
+                IET / The campus network
+              </span>
+
+              <span className="h-px w-8 bg-white/20" />
+
+              <span className="inline-flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.17em] text-emerald-200">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute h-full w-full animate-ping rounded-full bg-emerald-300 opacity-50" />
+                  <span className="relative h-2 w-2 rounded-full bg-emerald-300" />
+                </span>
+                Campus online
+              </span>
+            </div>
+
+            <h1
+              aria-label="Something is happening."
+              className="hero-title mt-9 w-full max-w-full text-[clamp(3.1rem,7.1vw,5.4rem)] font-semibold leading-[1.02] tracking-[-0.04em] [word-spacing:0.12em]"
+            >
+              <span
+                className="hero-title-line parallax block whitespace-nowrap"
+                style={depth(-5)}
+              >
+                <HeadlineLetters text="Something" />
+              </span>
+
+              <span
+                className="hero-title-line parallax block whitespace-nowrap"
+                style={depth(5)}
+              >
+                <HeadlineLetters text="is happening" offset={9} gradient />
+                <span
+                  aria-hidden="true"
+                  className="hero-letter hero-letter-dot"
+                  style={{ "--d": `${21 * 38}ms` } as CSSProperties}
+                >
+                  .
+                </span>
+              </span>
+            </h1>
+
+            <p className="hero-enter mt-8 max-w-xl text-sm leading-7 text-white/50 sm:text-base sm:leading-8">
+              New ideas are taking shape. New people are finding their
+              circles. Discover the events, stories and moments moving life
+              at IET.
+            </p>
+
+            <div className="hero-enter mt-9 flex flex-wrap items-center gap-4">
+              <span ref={ctaAnchorRef} className="inline-flex">
+                <span ref={ctaRef} className="magnetic inline-flex">
+                  <Link
+                    href="/clubs"
+                    className="group relative z-20 inline-flex min-h-[56px] items-center justify-center gap-3 rounded-full border border-white/15 bg-white/[0.025] px-8 py-4 text-sm font-semibold text-white/75 transition-all duration-300 hover:-translate-y-1 hover:border-[#80D8FF]/50 hover:bg-[#80D8FF]/10 hover:!text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#80D8FF]"
+                  >
+                    <span>Find your community</span>
+                    <span className="text-[#80D8FF] transition-transform duration-300 group-hover:translate-x-1">
+                      ↗
+                    </span>
+                  </Link>
+                </span>
+              </span>
+            </div>
+
+            {/* Live numbers */}
+            <div className="hero-enter mt-12 flex flex-wrap items-center gap-6 sm:gap-8">
+              <div className="flex items-center gap-3">
+                <span className="text-3xl font-semibold tabular-nums text-white">
+                  {loading ? "—" : updatesCount}
+                </span>
+                <span className="max-w-[70px] text-[9px] font-semibold uppercase leading-4 tracking-[0.17em] text-white/35">
+                  Campus updates
+                </span>
+              </div>
+
+              <span className="h-9 w-px bg-white/10" />
+
+              <div className="flex items-center gap-3">
+                <span className="text-3xl font-semibold tabular-nums text-amber-300">
+                  {loading ? "—" : importantCount}
+                </span>
+                <span className="max-w-[70px] text-[9px] font-semibold uppercase leading-4 tracking-[0.17em] text-white/35">
+                  Priority alerts
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right: living signal composition */}
+          <div className="signal-stage relative mx-auto flex h-[390px] w-full max-w-[520px] items-center justify-center sm:h-[470px] lg:h-[530px]">
+            <div className="signal-tilt absolute inset-0 flex items-center justify-center">
+              {/* Large atmospheric glow */}
+              <div
+                className="signal-aura parallax absolute h-[290px] w-[290px] rounded-full bg-[#80D8FF]/[0.08] blur-[75px] sm:h-[370px] sm:w-[370px]"
+                style={depth(-10)}
+              />
+
+              {/* Orbit paths */}
+              <div
+                className="signal-orbit signal-orbit-a parallax absolute h-[280px] w-[280px] rounded-full border border-[#80D8FF]/20 sm:h-[370px] sm:w-[370px]"
+                style={depth(6)}
+              />
+
+              <div
+                className="signal-orbit signal-orbit-b parallax absolute h-[220px] w-[220px] rounded-full border border-dashed border-violet-300/25 sm:h-[290px] sm:w-[290px]"
+                style={depth(11)}
+              />
+
+              <div
+                className="signal-orbit signal-orbit-c parallax absolute h-[145px] w-[145px] rounded-full border border-white/10 sm:h-[195px] sm:w-[195px]"
+                style={depth(16)}
+              />
+
+              {/* Orbiting points — they swell when their label is hovered */}
+              <span
+                data-active={activeNode === "club" ? "true" : undefined}
+                style={depth(24)}
+                className="orbit-point orbit-point-a parallax absolute left-[18%] top-[22%] h-2 w-2 rounded-full bg-violet-300 shadow-[0_0_18px_#C4B5FD]"
+              />
+
+              <span
+                data-active={activeNode === "event" ? "true" : undefined}
+                style={depth(24)}
+                className="orbit-point orbit-point-b parallax absolute right-[15%] top-[30%] h-2.5 w-2.5 rounded-full bg-[#80D8FF] shadow-[0_0_18px_#80D8FF]"
+              />
+
+              <span
+                style={depth(24)}
+                className="orbit-point orbit-point-c parallax absolute bottom-[18%] left-[25%] h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_18px_#6EE7B7]"
+              />
+
+              <span
+                data-active={activeNode === "important" ? "true" : undefined}
+                style={depth(24)}
+                className="orbit-point orbit-point-d parallax absolute bottom-[25%] right-[22%] h-1.5 w-1.5 rounded-full bg-amber-300 shadow-[0_0_15px_#FCD34D]"
+              />
+
+              {/* Centre symbol — tap it */}
+              <button
+                type="button"
+                onClick={pokeSignal}
+                aria-label="Boost the campus signal"
+                style={depth(14)}
+                className="signal-centre parallax group relative z-10 flex h-28 w-28 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#80D8FF] sm:h-36 sm:w-36"
+              >
+                <div className="absolute inset-0 rounded-full border border-[#80D8FF]/25 transition-colors duration-300 group-hover:border-[#80D8FF]/70" />
+                <div className="absolute inset-3 rounded-full border border-dashed border-violet-300/25 transition-colors duration-300 group-hover:border-violet-300/60" />
+                <div className="absolute inset-6 rounded-full bg-[#80D8FF]/[0.06] shadow-[0_0_55px_rgba(128,216,255,0.12)] transition-colors duration-300 group-hover:bg-[#80D8FF]/[0.12]" />
+
+                {ring > 0 && !reducedMotion && (
+                  <span
+                    key={ring}
+                    aria-hidden="true"
+                    className="signal-ring pointer-events-none absolute inset-0 rounded-full border border-[#80D8FF]/60"
+                  />
+                )}
+
+                <span
+                  className="signal-star relative text-6xl font-light text-[#A9E7FF] drop-shadow-[0_0_24px_rgba(128,216,255,0.75)] sm:text-7xl"
+                  style={{ "--spin": `${spin}deg` } as CSSProperties}
+                >
+                  ✳
+                </span>
+              </button>
+
+              {/* Floating words — each one filters the feed */}
+              {signalNodes.map((node) => {
+                const count = counts[node.key];
+
+                return (
+                  <button
+                    key={node.key}
+                    type="button"
+                    onClick={() => onPick(node.key)}
+                    onPointerEnter={() => setActiveNode(node.key)}
+                    onPointerLeave={() => setActiveNode(null)}
+                    onFocus={() => setActiveNode(node.key)}
+                    onBlur={() => setActiveNode(null)}
+                    style={depth(32)}
+                    className={`signal-label ${node.motion} parallax group/node absolute -m-2 cursor-pointer rounded-xl p-2 outline-none focus-visible:ring-2 focus-visible:ring-[#80D8FF]/60 ${node.position}`}
+                  >
+                    <span
+                      className={`block text-[8px] font-bold uppercase tracking-[0.25em] ${node.eyebrowColor}`}
+                    >
+                      {node.eyebrow}
+                    </span>
+                    <span className="mt-1 block text-sm font-semibold text-white/85 transition-colors duration-300 group-hover/node:text-white sm:text-base">
+                      {node.title}{" "}
+                      <span className={node.symbolColor}>{node.symbol}</span>
+                    </span>
+
+                    <span
+                      className={`pointer-events-none absolute top-full whitespace-nowrap text-[9px] font-semibold uppercase tracking-[0.16em] text-white/45 opacity-0 transition-opacity duration-300 group-hover/node:opacity-100 group-focus-visible/node:opacity-100 ${node.chipSide}`}
+                    >
+                      {loading
+                        ? "Loading…"
+                        : `${count} ${count === 1 ? node.unit[0] : node.unit[1]} · explore ↗`}
+                    </span>
+                  </button>
+                );
+              })}
+
+              {/* Decorative tiny sparks */}
+              <span
+                style={depth(40)}
+                className="signal-spark parallax absolute left-[48%] top-[5%] text-lg text-[#80D8FF]"
+              >
+                ✧
+              </span>
+              <span
+                style={depth(40)}
+                className="signal-spark signal-spark-two parallax absolute right-[9%] bottom-[16%] text-xl text-violet-300"
+              >
+                ✦
+              </span>
+              <span
+                style={depth(40)}
+                className="signal-spark signal-spark-three parallax absolute bottom-[29%] left-[5%] text-sm text-emerald-300"
+              >
+                ✧
+              </span>
+            </div>
+
+            <p
+              aria-live="polite"
+              className="pointer-events-none absolute inset-x-0 bottom-0 text-center text-[9px] font-semibold uppercase tracking-[0.22em] text-white/30"
+            >
+              {hint}
+            </p>
+          </div>
+        </div>
+
+        {/* Hero footer */}
+        <div className="relative mt-7 flex items-center justify-between border-t border-white/[0.08] pt-5 text-[9px] font-semibold uppercase tracking-[0.22em] text-white/30">
+          <span>
+            <span className="mr-3 text-[#80D8FF]">01</span>
+            The campus bulletin
+          </span>
+          <span>IET · Udaipur</span>
+        </div>
+
+        {/* Sparkle trail and click bursts */}
+        {sparks.map((spark) => (
+          <span
+            key={spark.id}
+            aria-hidden="true"
+            className={`hero-spark ${
+              spark.kind === "trail" ? "hero-spark-trail" : ""
+            }`}
+            style={
+              {
+                left: spark.x,
+                top: spark.y,
+                color: spark.color,
+                fontSize: spark.size,
+                "--dx": `${spark.dx}px`,
+                "--dy": `${spark.dy}px`,
+                "--spin": `${spark.spin}deg`,
+              } as CSSProperties
+            }
+          >
+            {spark.symbol}
+          </span>
+        ))}
+      </section>
+
+      {/* Global on purpose: HeadlineLetters renders outside this scope */}
+      <style jsx global>{`
+        .hero-enter {
+          animation: hero-enter 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        }
+
+        @keyframes hero-enter {
+          from {
+            opacity: 0;
+            transform: translateY(18px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        /* Cursor depth: every .parallax element moves by --depth px */
+        .parallax {
+          translate: calc(var(--px, 0) * var(--depth, 0) * 1px)
+            calc(var(--py, 0) * var(--depth, 0) * 1px);
+          transition:
+            translate 450ms cubic-bezier(0.2, 0.8, 0.2, 1),
+            scale 350ms cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .signal-tilt {
+          transform-style: preserve-3d;
+          transform: rotateX(calc(var(--py, 0) * -6deg))
+            rotateY(calc(var(--px, 0) * 8deg));
+          transition: transform 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .magnetic {
+          transition: translate 250ms cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        /* Headline letters */
+        .hero-letter {
+          display: inline-block;
+          /* padding keeps descenders and side overhang inside the
+             background-clip:text box; negative margin cancels it out */
+          padding: 0 0.06em 0.16em;
+          margin: 0 -0.06em -0.16em;
+          animation: letter-in 850ms var(--d, 0ms) cubic-bezier(0.2, 0.8, 0.2, 1)
+            both;
+          transition:
+            translate 500ms cubic-bezier(0.34, 1.56, 0.64, 1),
+            rotate 500ms cubic-bezier(0.34, 1.56, 0.64, 1),
+            color 250ms ease;
+        }
+
+        .hero-letter:hover {
+          translate: 0 -0.11em;
+          rotate: -5deg;
+        }
+
+        .hero-letter-plain:hover {
+          color: #80d8ff;
+        }
+
+        .hero-letter-gradient {
+          background-image: linear-gradient(90deg, #a78bfa 0%, #80d8ff 100%);
+          background-repeat: no-repeat;
+          /* each letter shows its own slice of one shared gradient */
+          background-size: calc(var(--gn, 1) * 100%) 100%;
+          background-position: calc(var(--gi, 0) / (var(--gn, 2) - 1) * 100%) 0;
+          -webkit-background-clip: text;
+          background-clip: text;
+          color: transparent;
+          -webkit-text-fill-color: transparent;
+        }
+
+        .hero-letter-dot {
+          color: #80d8ff;
+        }
+
+        @keyframes letter-in {
+          from {
+            opacity: 0;
+            transform: translateY(0.45em) rotate(6deg);
+            filter: blur(8px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0) rotate(0deg);
+            filter: blur(0);
+          }
+        }
+
+        /* Signal visual */
+        .signal-stage {
+          perspective: 1000px;
+        }
+
+        .signal-aura {
+          animation: aura-breathe 7s ease-in-out infinite;
+        }
+
+        .signal-orbit {
+          pointer-events: none;
+          transform-style: preserve-3d;
+        }
+
+        .signal-orbit-a {
+          animation: orbit-spin 42s linear infinite;
+          box-shadow: 0 0 55px rgba(128, 216, 255, 0.025);
+        }
+
+        .signal-orbit-b {
+          animation: orbit-spin 32s linear infinite reverse;
+        }
+
+        .signal-orbit-c {
+          animation: orbit-breathe 6s ease-in-out infinite;
+        }
+
+        .signal-centre {
+          animation: centre-float 5s ease-in-out infinite;
+        }
+
+        .signal-star {
+          transform: rotate(var(--spin, 0deg));
+          transition: transform 900ms cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .signal-ring {
+          animation: ring-out 900ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+        }
+
+        .orbit-point {
+          animation: point-pulse 3.5s ease-in-out infinite;
+        }
+
+        .orbit-point[data-active="true"] {
+          scale: 2.6;
+          filter: brightness(1.35);
+        }
+
+        .orbit-point-b {
+          animation-delay: -1s;
+        }
+
+        .orbit-point-c {
+          animation-delay: -2s;
+        }
+
+        .orbit-point-d {
+          animation-delay: -2.7s;
+        }
+
+        .signal-label {
+          z-index: 5;
+          animation: label-float 6s ease-in-out infinite;
+          text-shadow: 0 2px 20px rgba(5, 8, 17, 0.9);
+        }
+
+        .signal-label:hover,
+        .signal-label:focus-visible {
+          scale: 1.07;
+        }
+
+        .signal-label-two {
+          animation-delay: -2s;
+        }
+
+        .signal-label-three {
+          animation-delay: -4s;
+        }
+
+        .signal-spark {
+          animation: spark-float 4s ease-in-out infinite;
+          text-shadow: 0 0 16px currentColor;
+        }
+
+        .signal-spark-two {
+          animation-delay: -1.5s;
+        }
+
+        .signal-spark-three {
+          animation-delay: -2.5s;
+        }
+
+        /* Sparkle trail and click bursts */
+        .hero-spark {
+          position: absolute;
+          z-index: 30;
+          pointer-events: none;
+          line-height: 1;
+          text-shadow: 0 0 14px currentColor;
+          animation: spark-burst 950ms cubic-bezier(0.15, 0.8, 0.3, 1) forwards;
+        }
+
+        .hero-spark-trail {
+          animation-name: spark-trail;
+          animation-duration: 1100ms;
+          animation-timing-function: ease-out;
+        }
+
+        @keyframes spark-burst {
+          0% {
+            opacity: 0;
+            transform: translate(-50%, -50%) translate(0, 0) scale(0.3)
+              rotate(0deg);
+          }
+          15% {
+            opacity: 1;
+          }
+          100% {
+            opacity: 0;
+            transform: translate(-50%, -50%) translate(var(--dx), var(--dy))
+              scale(1) rotate(var(--spin));
+          }
+        }
+
+        @keyframes spark-trail {
+          0% {
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0.4);
+          }
+          20% {
+            opacity: 0.8;
+          }
+          100% {
+            opacity: 0;
+            transform: translate(-50%, -50%) translate(var(--dx), var(--dy))
+              scale(0.9) rotate(var(--spin));
+          }
+        }
+
+        @keyframes ring-out {
+          from {
+            opacity: 0.7;
+            transform: scale(0.6);
+          }
+          to {
+            opacity: 0;
+            transform: scale(2.6);
+          }
+        }
+
+        @keyframes orbit-spin {
+          to {
+            transform: rotate(360deg);
+          }
+        }
+
+        @keyframes orbit-breathe {
+          0%,
+          100% {
+            transform: scale(0.94);
+            opacity: 0.45;
+          }
+          50% {
+            transform: scale(1.06);
+            opacity: 1;
+          }
+        }
+
+        @keyframes centre-float {
+          0%,
+          100% {
+            transform: translateY(0) rotate(-3deg);
+          }
+          50% {
+            transform: translateY(-9px) rotate(3deg);
+          }
+        }
+
+        @keyframes point-pulse {
+          0%,
+          100% {
+            opacity: 0.5;
+            transform: scale(0.8);
+          }
+          50% {
+            opacity: 1;
+            transform: scale(1.3);
+          }
+        }
+
+        @keyframes label-float {
+          0%,
+          100% {
+            transform: translateY(0);
+          }
+          50% {
+            transform: translateY(-9px);
+          }
+        }
+
+        @keyframes spark-float {
+          0%,
+          100% {
+            transform: translateY(0) rotate(0deg);
+            opacity: 0.55;
+          }
+          50% {
+            transform: translateY(-12px) rotate(25deg);
+            opacity: 1;
+          }
+        }
+
+        @keyframes aura-breathe {
+          0%,
+          100% {
+            opacity: 0.55;
+            transform: scale(0.92);
+          }
+          50% {
+            opacity: 1;
+            transform: scale(1.12);
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .hero-enter,
+          .hero-letter,
+          .signal-aura,
+          .signal-orbit-a,
+          .signal-orbit-b,
+          .signal-orbit-c,
+          .signal-centre,
+          .orbit-point,
+          .signal-label,
+          .signal-spark {
+            animation: none !important;
+          }
+
+          .parallax,
+          .hero-letter,
+          .signal-star,
+          .magnetic {
+            transition: none !important;
+            translate: none !important;
+          }
+
+          .signal-tilt {
+            transform: none !important;
+            transition: none !important;
+          }
+        }
+      `}</style>
+    </>
+  );
+}
+
+/* -------------------------------------------------------
    Main page
 ------------------------------------------------------- */
 
@@ -377,6 +1334,21 @@ export default function NotificationsPage() {
     };
   }, [announcements]);
 
+  const feedRef = useRef<HTMLElement>(null);
+
+  const handleHeroPick = useCallback(
+    (filter: HeroFilter) => {
+      setActiveFilter(filter);
+      setSearchQuery("");
+
+      feedRef.current?.scrollIntoView({
+        behavior: reducedMotion ? "auto" : "smooth",
+        block: "start",
+      });
+    },
+    [reducedMotion]
+  );
+
   const matchingAnnouncements = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
@@ -413,7 +1385,7 @@ export default function NotificationsPage() {
 
   return (
     <main
-      className="relative min-h-screen overflow-x-clip bg-[#050811] px-5 pb-28 pt-28 text-white sm:px-8 sm:pt-32 lg:px-12"
+      className="relative min-h-screen overflow-x-clip bg-[#050811] px-5 pb-28 pt-20 text-white sm:px-8 sm:pt-24 lg:px-12"
       onPointerMove={(event) => {
         if (event.pointerType !== "mouse" || reducedMotion) return;
 
@@ -469,169 +1441,14 @@ export default function NotificationsPage() {
 
       <div className="relative z-10 mx-auto max-w-7xl">
         {/* ------------------------------------------------
-            NEW HERO — THE CAMPUS SIGNAL
+            NEW HERO — THE CAMPUS SIGNAL (interactive)
         ------------------------------------------------- */}
-        <section className="relative min-h-[620px] py-10 sm:py-14 lg:min-h-[680px] lg:py-16">
-          {/* Soft colour atmosphere */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -left-44 top-12 -z-10 h-[34rem] w-[34rem] rounded-full bg-[#1686B8]/[0.13] blur-[130px]"
-          />
-
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-36 top-0 -z-10 h-[30rem] w-[30rem] rounded-full bg-violet-500/[0.10] blur-[130px]"
-          />
-
-          <div className="relative grid min-h-[520px] min-w-0 items-center gap-12 lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,0.8fr)]">
-            {/* Left: typography and actions */}
-            <div className="relative z-10">
-              <div className="hero-enter flex flex-wrap items-center gap-3">
-                <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#80D8FF]">
-                  IET / The campus network
-                </span>
-
-                <span className="h-px w-8 bg-white/20" />
-
-                <span className="inline-flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.17em] text-emerald-200">
-                  <span className="relative flex h-2 w-2">
-                    <span className="absolute h-full w-full animate-ping rounded-full bg-emerald-300 opacity-50" />
-                    <span className="relative h-2 w-2 rounded-full bg-emerald-300" />
-                  </span>
-                  Campus online
-                </span>
-              </div>
-
-              <h1 className="hero-title mt-9 w-full max-w-full text-[clamp(3.1rem,7.1vw,5.4rem)] font-semibold leading-[1.02] tracking-[-0.04em] [word-spacing:0.12em]">
-                <span className="hero-title-line block whitespace-nowrap">Something</span>
-                <span className="hero-title-line hero-title-gradient block whitespace-nowrap">
-                  is happening<span className="text-[#80D8FF]">.</span>
-                </span>
-              </h1>
-
-              <p className="hero-enter mt-8 max-w-xl text-sm leading-7 text-white/50 sm:text-base sm:leading-8">
-                New ideas are taking shape. New people are finding their
-                circles. Discover the events, stories and moments moving life
-                at IET.
-              </p>
-
-              <div className="hero-enter mt-9 flex flex-wrap items-center gap-4">
-                <Link
-                  href="/clubs"
-                  className="group relative z-20 inline-flex min-h-[56px] items-center justify-center gap-3 rounded-full border border-white/15 bg-white/[0.025] px-8 py-4 text-sm font-semibold text-white/75 transition-all duration-300 hover:-translate-y-1 hover:border-[#80D8FF]/50 hover:bg-[#80D8FF]/10 hover:!text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#80D8FF]"
-                >
-                  <span>Find your community</span>
-                  <span className="text-[#80D8FF] transition-transform duration-300 group-hover:translate-x-1">
-                    ↗
-                  </span>
-                </Link>
-              </div>
-
-              {/* Live numbers */}
-              <div className="hero-enter mt-12 flex flex-wrap items-center gap-6 sm:gap-8">
-                <div className="flex items-center gap-3">
-                  <span className="text-3xl font-semibold tabular-nums text-white">
-                    {loading ? "—" : counts.all}
-                  </span>
-                  <span className="max-w-[70px] text-[9px] font-semibold uppercase leading-4 tracking-[0.17em] text-white/35">
-                    Campus updates
-                  </span>
-                </div>
-
-                <span className="h-9 w-px bg-white/10" />
-
-                <div className="flex items-center gap-3">
-                  <span className="text-3xl font-semibold tabular-nums text-amber-300">
-                    {loading ? "—" : counts.important}
-                  </span>
-                  <span className="max-w-[70px] text-[9px] font-semibold uppercase leading-4 tracking-[0.17em] text-white/35">
-                    Priority alerts
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Right: living signal composition */}
-            <div className="signal-stage relative mx-auto flex h-[390px] w-full max-w-[520px] items-center justify-center sm:h-[470px] lg:h-[530px]">
-              {/* Large atmospheric glow */}
-              <div className="signal-aura absolute h-[290px] w-[290px] rounded-full bg-[#80D8FF]/[0.08] blur-[75px] sm:h-[370px] sm:w-[370px]" />
-
-              {/* Orbit paths */}
-              <div className="signal-orbit signal-orbit-a absolute h-[280px] w-[280px] rounded-full border border-[#80D8FF]/20 sm:h-[370px] sm:w-[370px]" />
-
-              <div className="signal-orbit signal-orbit-b absolute h-[220px] w-[220px] rounded-full border border-dashed border-violet-300/25 sm:h-[290px] sm:w-[290px]" />
-
-              <div className="signal-orbit signal-orbit-c absolute h-[145px] w-[145px] rounded-full border border-white/10 sm:h-[195px] sm:w-[195px]" />
-
-              {/* Orbiting points */}
-              <span className="orbit-point orbit-point-a absolute left-[18%] top-[22%] h-2 w-2 rounded-full bg-violet-300 shadow-[0_0_18px_#C4B5FD]" />
-
-              <span className="orbit-point orbit-point-b absolute right-[15%] top-[30%] h-2.5 w-2.5 rounded-full bg-[#80D8FF] shadow-[0_0_18px_#80D8FF]" />
-
-              <span className="orbit-point orbit-point-c absolute bottom-[18%] left-[25%] h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_18px_#6EE7B7]" />
-
-              <span className="orbit-point orbit-point-d absolute bottom-[25%] right-[22%] h-1.5 w-1.5 rounded-full bg-amber-300 shadow-[0_0_15px_#FCD34D]" />
-
-              {/* Centre symbol */}
-              <div className="signal-centre relative z-10 flex h-28 w-28 items-center justify-center sm:h-36 sm:w-36">
-                <div className="absolute inset-0 rounded-full border border-[#80D8FF]/25" />
-                <div className="absolute inset-3 rounded-full border border-dashed border-violet-300/25" />
-                <div className="absolute inset-6 rounded-full bg-[#80D8FF]/[0.06] shadow-[0_0_55px_rgba(128,216,255,0.12)]" />
-                <span className="relative text-6xl font-light text-[#A9E7FF] drop-shadow-[0_0_24px_rgba(128,216,255,0.75)] sm:text-7xl">
-                  ✳
-                </span>
-              </div>
-
-              {/* Floating text — intentionally no cards or boxes */}
-              <div className="signal-label signal-label-one absolute left-[1%] top-[14%]">
-                <span className="block text-[8px] font-bold uppercase tracking-[0.25em] text-violet-200/65">
-                  Discover
-                </span>
-                <span className="mt-1 block text-sm font-semibold text-white/85 sm:text-base">
-                  Club stories <span className="text-violet-300">◈</span>
-                </span>
-              </div>
-
-              <div className="signal-label signal-label-two absolute right-[0%] top-[43%] text-right">
-                <span className="block text-[8px] font-bold uppercase tracking-[0.25em] text-[#80D8FF]/65">
-                  Experience
-                </span>
-                <span className="mt-1 block text-sm font-semibold text-white/85 sm:text-base">
-                  Upcoming events <span className="text-[#80D8FF]">↗</span>
-                </span>
-              </div>
-
-              <div className="signal-label signal-label-three absolute bottom-[10%] left-[10%]">
-                <span className="block text-[8px] font-bold uppercase tracking-[0.25em] text-amber-200/65">
-                  Keep in mind
-                </span>
-                <span className="mt-1 block text-sm font-semibold text-white/85 sm:text-base">
-                  Campus updates <span className="text-amber-300">✦</span>
-                </span>
-              </div>
-
-              {/* Decorative tiny sparks */}
-              <span className="signal-spark absolute left-[48%] top-[5%] text-lg text-[#80D8FF]">
-                ✧
-              </span>
-              <span className="signal-spark signal-spark-two absolute right-[9%] bottom-[16%] text-xl text-violet-300">
-                ✦
-              </span>
-              <span className="signal-spark signal-spark-three absolute bottom-[29%] left-[5%] text-sm text-emerald-300">
-                ✧
-              </span>
-            </div>
-          </div>
-
-          {/* Hero footer */}
-          <div className="relative mt-7 flex items-center justify-between border-t border-white/[0.08] pt-5 text-[9px] font-semibold uppercase tracking-[0.22em] text-white/30">
-            <span>
-              <span className="mr-3 text-[#80D8FF]">01</span>
-              The campus bulletin
-            </span>
-            <span>IET · Udaipur</span>
-          </div>
-        </section>
+        <CampusHero
+          loading={loading}
+          counts={counts}
+          reducedMotion={reducedMotion}
+          onPick={handleHeroPick}
+        />
 
         {/* TICKER */}
         <div className="relative mt-8 overflow-hidden border-y border-white/[0.07] py-4">
@@ -652,7 +1469,7 @@ export default function NotificationsPage() {
         </div>
 
         {/* FEED INTRO */}
-        <section className="mt-20">
+        <section ref={feedRef} className="mt-20 scroll-mt-28">
           <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#80D8FF]">
@@ -1038,235 +1855,9 @@ export default function NotificationsPage() {
           }
         }
 
-        /* Hero entrance */
-        .hero-enter {
-          animation: hero-enter 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-        }
-
-        .hero-title-line:first-child {
-          animation: title-rise 900ms 100ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-        }
-
-        .hero-title-line:nth-child(2) {
-          animation: title-rise 1000ms 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-        }
-
-        .hero-title-gradient {
-          background: linear-gradient(
-            105deg,
-            #a78bfa 0%,
-            #80d8ff 35%,
-            #e0f5ff 65%,
-            #a78bfa 100%
-          );
-          background-size: 220% auto;
-          padding-bottom: 0.16em;
-          margin-bottom: -0.16em;
-          background-clip: text;
-          -webkit-background-clip: text;
-          color: transparent;
-          animation: title-rise 1000ms 220ms both,
-            hero-gradient 8s ease-in-out 1.2s infinite alternate;
-        }
-
-        @keyframes hero-enter {
-          from {
-            opacity: 0;
-            transform: translateY(18px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
-        @keyframes title-rise {
-          from {
-            opacity: 0;
-            transform: translateY(35px);
-            filter: blur(8px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-            filter: blur(0);
-          }
-        }
-
-        @keyframes hero-gradient {
-          from {
-            background-position: 0% center;
-          }
-          to {
-            background-position: 100% center;
-          }
-        }
-
-        /* Signal visual */
-        .signal-stage {
-          perspective: 1000px;
-        }
-
-        .signal-aura {
-          animation: aura-breathe 7s ease-in-out infinite;
-        }
-
-        .signal-orbit {
-          pointer-events: none;
-          transform-style: preserve-3d;
-        }
-
-        .signal-orbit-a {
-          animation: orbit-spin 42s linear infinite;
-          box-shadow: 0 0 55px rgba(128, 216, 255, 0.025);
-        }
-
-        .signal-orbit-b {
-          animation: orbit-spin 32s linear infinite reverse;
-        }
-
-        .signal-orbit-c {
-          animation: orbit-breathe 6s ease-in-out infinite;
-        }
-
-        .signal-centre {
-          animation: centre-float 5s ease-in-out infinite;
-        }
-
-        .orbit-point {
-          animation: point-pulse 3.5s ease-in-out infinite;
-        }
-
-        .orbit-point-b {
-          animation-delay: -1s;
-        }
-
-        .orbit-point-c {
-          animation-delay: -2s;
-        }
-
-        .orbit-point-d {
-          animation-delay: -2.7s;
-        }
-
-        .signal-label {
-          z-index: 5;
-          animation: label-float 6s ease-in-out infinite;
-          text-shadow: 0 2px 20px rgba(5, 8, 17, 0.9);
-        }
-
-        .signal-label-two {
-          animation-delay: -2s;
-        }
-
-        .signal-label-three {
-          animation-delay: -4s;
-        }
-
-        .signal-spark {
-          animation: spark-float 4s ease-in-out infinite;
-          text-shadow: 0 0 16px currentColor;
-        }
-
-        .signal-spark-two {
-          animation-delay: -1.5s;
-        }
-
-        .signal-spark-three {
-          animation-delay: -2.5s;
-        }
-
-        @keyframes orbit-spin {
-          to {
-            transform: rotate(360deg);
-          }
-        }
-
-        @keyframes orbit-breathe {
-          0%,
-          100% {
-            transform: scale(0.94);
-            opacity: 0.45;
-          }
-          50% {
-            transform: scale(1.06);
-            opacity: 1;
-          }
-        }
-
-        @keyframes centre-float {
-          0%,
-          100% {
-            transform: translateY(0) rotate(-3deg);
-          }
-          50% {
-            transform: translateY(-9px) rotate(3deg);
-          }
-        }
-
-        @keyframes point-pulse {
-          0%,
-          100% {
-            opacity: 0.5;
-            transform: scale(0.8);
-          }
-          50% {
-            opacity: 1;
-            transform: scale(1.3);
-          }
-        }
-
-        @keyframes label-float {
-          0%,
-          100% {
-            transform: translateY(0);
-          }
-          50% {
-            transform: translateY(-9px);
-          }
-        }
-
-        @keyframes spark-float {
-          0%,
-          100% {
-            transform: translateY(0) rotate(0deg);
-            opacity: 0.55;
-          }
-          50% {
-            transform: translateY(-12px) rotate(25deg);
-            opacity: 1;
-          }
-        }
-
-        @keyframes aura-breathe {
-          0%,
-          100% {
-            opacity: 0.55;
-            transform: scale(0.92);
-          }
-          50% {
-            opacity: 1;
-            transform: scale(1.12);
-          }
-        }
-
         @media (prefers-reduced-motion: reduce) {
-          .star,
-          .hero-enter,
-          .hero-title-line,
-          .hero-title-gradient,
-          .signal-aura,
-          .signal-orbit-a,
-          .signal-orbit-b,
-          .signal-orbit-c,
-          .signal-centre,
-          .orbit-point,
-          .signal-label,
-          .signal-spark {
-            animation: none !important;
-          }
-
           .star {
+            animation: none !important;
             opacity: 0.4;
           }
         }
