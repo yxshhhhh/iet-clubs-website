@@ -1,8 +1,8 @@
 
-import Link from "next/link";
 import { Suspense } from "react";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import GalleryGrid, { type GalleryPhoto } from "./GalleryGrid";
+import GalleryStarfield from "./GalleryStarfield";
 
 type GalleryImage = {
   id: string;
@@ -27,9 +27,7 @@ async function GalleryCollections() {
   ] = await Promise.all([
     supabaseAdmin
       .from("gallery_images")
-      .select(
-        "id, event_slug, club_slug, caption, storage_path, created_at"
-      )
+      .select("id, event_slug, club_slug, caption, storage_path, created_at")
       .order("created_at", { ascending: false })
       .limit(200),
 
@@ -48,213 +46,152 @@ async function GalleryCollections() {
     console.error("Gallery events loading failed:", eventsError.message);
   }
 
-  const galleryImages: GalleryPhoto[] = (images ?? []).map(
-    (image: GalleryImage) => {
-      const { data } = supabaseAdmin.storage
-        .from("gallery")
-        .getPublicUrl(image.storage_path);
+  const getPhoto = (image: GalleryImage): GalleryPhoto => {
+    const { data } = supabaseAdmin.storage
+      .from("gallery")
+      .getPublicUrl(image.storage_path);
 
-      return {
-        id: image.id,
-        caption: image.caption,
-        publicUrl: data.publicUrl,
-      };
-    }
-  );
+    return {
+      id: image.id,
+      caption: image.caption,
+      publicUrl: data.publicUrl,
+    };
+  };
 
-  const eventList: GalleryEvent[] = events ?? [];
+  const allImages = (images ?? []) as GalleryImage[];
+  const eventList = (events ?? []) as GalleryEvent[];
 
   const eventCollections = eventList
-    .map((event) => {
-      const eventImages = (images ?? [])
+    .map((event) => ({
+      ...event,
+      images: allImages
         .filter((image) => image.event_slug === event.slug)
-        .map((image) => {
-          const { data } = supabaseAdmin.storage
-            .from("gallery")
-            .getPublicUrl(image.storage_path);
-
-          return {
-            id: image.id,
-            caption: image.caption,
-            publicUrl: data.publicUrl,
-          };
-        });
-
-      return {
-        ...event,
-        images: eventImages,
-      };
-    })
+        .map(getPhoto),
+    }))
     .filter((event) => event.images.length > 0);
 
+  const knownEventSlugs = new Set(eventList.map((event) => event.slug));
+
+  const campusImages = allImages
+    .filter(
+      (image) =>
+        !image.event_slug || !knownEventSlugs.has(image.event_slug)
+    )
+    .map(getPhoto);
+
   return (
-    <>
-      <section
-        id="all-moments"
-        className="mt-20 scroll-mt-28 border-t border-[#E6E2D9] pt-8"
-      >
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#4D91A4]">
-              The complete collection
-            </p>
+    <div className="space-y-14 sm:space-y-16">
+      {eventCollections.map((event, index) => (
+        <section
+          key={event.slug}
+          id={event.slug}
+          className="scroll-mt-28"
+        >
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-white/10 pb-4 sm:mb-6">
+            <div>
+              <p className="mb-2 text-[10px] uppercase tracking-[0.25em] text-[#80D8FF]">
+                {event.club_slug} / {String(index + 1).padStart(2, "0")}
+              </p>
 
-            <h2 className="mt-3 text-3xl font-medium tracking-tight">
-              All moments
-            </h2>
+              {event.title?.trim() && (
+                <h2 className="font-display text-3xl tracking-tight sm:text-5xl">
+                  {event.title}
+                </h2>
+              )}
+            </div>
 
-            <p className="mt-3 text-sm text-[#62686B]">
-              A collection of memories from across our campus.
+            <p className="text-xs text-white/40">
+              {event.images.length} photos
             </p>
           </div>
 
-          <p className="text-xs text-[#858B8D]">
-            {galleryImages.length} photos
+          <GalleryGrid images={event.images} />
+        </section>
+      ))}
+
+      {campusImages.length > 0 && (
+        <section>
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-white/10 pb-4 sm:mb-6">
+            <div>
+              <p className="mb-2 text-[10px] uppercase tracking-[0.25em] text-[#C5A3FF]">
+                IET / Campus collection
+              </p>
+
+              <h2 className="font-display text-3xl tracking-tight sm:text-5xl">
+                Campus moments
+              </h2>
+            </div>
+
+            <p className="text-xs text-white/40">
+              {campusImages.length} photos
+            </p>
+          </div>
+
+          <GalleryGrid images={campusImages} />
+        </section>
+      )}
+
+      {eventCollections.length === 0 && campusImages.length === 0 && (
+        <div className="py-28 text-center">
+          <p className="font-display text-3xl text-white/80">
+            No photographs yet.
+          </p>
+          <p className="mt-3 text-sm text-white/40">
+            Photos will appear here when they are uploaded.
           </p>
         </div>
-
-        <GalleryGrid images={galleryImages} />
-      </section>
-
-      <section
-        id="event-collections"
-        className="mt-24 scroll-mt-28 border-t border-[#E6E2D9] pt-8"
-      >
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#4D91A4]">
-          Stories by event
-        </p>
-
-        <h2 className="mt-3 text-3xl font-medium tracking-tight">
-          Explore event collections
-        </h2>
-
-        <p className="mt-3 max-w-xl text-sm leading-7 text-[#62686B]">
-          Revisit individual events through the photographs captured
-          during each experience.
-        </p>
-
-        {eventCollections.length > 0 ? (
-          <div className="mt-12 space-y-16">
-            {eventCollections.map((event) => (
-              <article
-                key={event.slug}
-                id={event.slug}
-                className="scroll-mt-28"
-              >
-                <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.15em] text-[#4D91A4]">
-                      {event.club_slug} club
-                    </p>
-
-                    <h3 className="mt-2 text-2xl font-medium tracking-tight">
-                      {event.title}
-                    </h3>
-
-                    <p className="mt-2 text-xs text-[#858B8D]">
-                      {event.images.length}{" "}
-                      {event.images.length === 1 ? "photo" : "photos"}
-                    </p>
-                  </div>
-
-                  <Link
-                    href={`/events/${event.slug}`}
-                    className="text-sm font-medium text-[#4D91A4] transition hover:opacity-70"
-                  >
-                    View event ↗
-                  </Link>
-                </div>
-
-                <GalleryGrid images={event.images} />
-              </article>
-            ))}
-          </div>
-        ) : (
-          <div className="mt-10 rounded-2xl border border-[#E6E2D9] py-16 text-center">
-            <p className="text-sm text-[#62686B]">
-              Event collections will appear here once photos are uploaded.
-            </p>
-          </div>
-        )}
-      </section>
-    </>
+      )}
+    </div>
   );
 }
 
 function GalleryLoading() {
   return (
-    <div className="mt-20 space-y-8">
-      <div className="h-8 w-48 animate-pulse rounded-lg bg-[#E6E2D9]" />
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-        {Array.from({ length: 8 }).map((_, index) => (
-          <div
-            key={index}
-            className="aspect-square animate-pulse rounded-2xl bg-[#E6E2D9]"
-          />
-        ))}
-      </div>
+    <div className="mt-12 space-y-8">
+      {Array.from({ length: 2 }).map((_, sectionIndex) => (
+        <div key={sectionIndex}>
+          <div className="mb-5 h-10 w-64 animate-pulse rounded-lg bg-white/10" />
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, index) => (
+              <div
+                key={index}
+                className="aspect-[4/3] animate-pulse rounded-xl bg-white/[0.05]"
+              />
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
 
 export default function GalleryPage() {
   return (
-    <main className="min-h-screen px-5 pb-24 pt-32 sm:px-8 lg:px-12">
-      <section className="mx-auto max-w-7xl">
-        <p className="mb-5 text-xs font-semibold uppercase tracking-[0.25em] text-[#4D91A4]">
-          IET · Campus Memories
-        </p>
+    <main className="relative isolate min-h-screen overflow-hidden bg-[#050811] px-5 pb-28 pt-32 text-white sm:px-8 lg:px-12">
+      <GalleryStarfield />
 
-        <h1 className="font-display text-5xl font-medium tracking-tight sm:text-7xl">
-          Moments worth
-          <br />
-          remembering.
-        </h1>
+      <div className="pointer-events-none absolute left-1/2 top-20 z-0 h-[500px] w-[700px] -translate-x-1/2 rounded-full bg-[#80D8FF]/[0.07] blur-[150px]" />
 
-        <p className="mt-6 max-w-xl text-base leading-8 text-[#62686B] sm:text-lg">
-          Every event creates a story. Explore the people, experiences,
-          and memories that bring our campus community together.
-        </p>
+      <div className="relative z-10 mx-auto max-w-[1450px]">
+        <section className="mb-12 flex min-h-[260px] flex-col justify-end border-b border-white/10 pb-9 sm:mb-14 sm:min-h-[300px] sm:pb-12">
+          <p className="mb-7 flex items-center gap-3 text-[10px] uppercase tracking-[0.3em] text-[#80D8FF]">
+            <span className="h-px w-8 bg-[#80D8FF]" />
+            IET / Gallery
+          </p>
 
-        <div className="mt-12 flex flex-wrap gap-3">
-          <a
-            href="#all-moments"
-            className="rounded-full bg-[#111114] px-5 py-3 text-sm font-medium text-white transition hover:bg-[#292D30]"
-          >
-            All moments
-          </a>
-
-          <a
-            href="#event-collections"
-            className="rounded-full border border-[#E6E2D9] px-5 py-3 text-sm font-medium transition hover:border-[#4D91A4]"
-          >
-            Event collections
-          </a>
-        </div>
+          <h1 className="font-display text-[clamp(3.8rem,9vw,8.5rem)] font-medium leading-[0.88] tracking-[-0.075em]">
+            Life in
+            <br />
+            <span className="bg-gradient-to-r from-[#80D8FF] via-[#C5A3FF] to-[#80D8FF] bg-clip-text text-transparent">
+              frames.
+            </span>
+          </h1>
+        </section>
 
         <Suspense fallback={<GalleryLoading />}>
           <GalleryCollections />
         </Suspense>
-
-        <section className="mt-24 border-t border-[#E6E2D9] pt-8">
-          <h2 className="text-2xl font-medium tracking-tight sm:text-3xl">
-            Have memories to share?
-          </h2>
-
-          <p className="mt-4 max-w-xl text-sm leading-7 text-[#62686B]">
-            Gallery photos are uploaded and managed by authorized
-            college staff.
-          </p>
-
-          <Link
-            href="/clubs"
-            className="mt-7 inline-flex items-center gap-3 rounded-full border border-[#E6E2D9] px-5 py-3 text-sm font-medium transition hover:border-[#4D91A4]"
-          >
-            Explore all clubs
-            <span aria-hidden="true">↗</span>
-          </Link>
-        </section>
-      </section>
+      </div>
     </main>
   );
 }

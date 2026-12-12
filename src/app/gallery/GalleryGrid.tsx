@@ -1,7 +1,11 @@
 
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 
 export type GalleryPhoto = {
@@ -17,68 +21,9 @@ type GalleryGridProps = {
 const INITIAL_VISIBLE_COUNT = 8;
 
 export default function GalleryGrid({ images }: GalleryGridProps) {
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [showAll, setShowAll] = useState(false);
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [portalReady, setPortalReady] = useState(false);
-
-  useEffect(() => {
-    setPortalReady(true);
-  }, []);
-
-  const closeLightbox = useCallback(() => {
-    setActiveIndex(null);
-  }, []);
-
-  const showPrevious = useCallback(() => {
-    setActiveIndex((current) =>
-      current === null
-        ? null
-        : (current - 1 + images.length) % images.length
-    );
-  }, [images.length]);
-
-  const showNext = useCallback(() => {
-    setActiveIndex((current) =>
-      current === null
-        ? null
-        : (current + 1) % images.length
-    );
-  }, [images.length]);
-
-  useEffect(() => {
-    if (activeIndex === null) return;
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") closeLightbox();
-      if (event.key === "ArrowLeft") showPrevious();
-      if (event.key === "ArrowRight") showNext();
-    }
-
-    document.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [activeIndex, closeLightbox, showNext, showPrevious]);
-
-  useEffect(() => {
-    if (activeIndex === null) return;
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [activeIndex]);
-
-  if (images.length === 0) {
-    return (
-      <p className="py-10 text-center text-sm text-[#858B8D]">
-        Photos from this event will appear here.
-      </p>
-    );
-  }
 
   const visibleImages = showAll
     ? images
@@ -87,79 +32,170 @@ export default function GalleryGrid({ images }: GalleryGridProps) {
   const activeImage =
     activeIndex !== null ? images[activeIndex] : null;
 
+  useEffect(() => {
+    setPortalReady(true);
+  }, []);
+
+  const closeViewer = useCallback(() => {
+    setActiveIndex(null);
+  }, []);
+
+  const showPrevious = useCallback(() => {
+    setActiveIndex((current) => {
+      if (current === null || images.length === 0) return current;
+      return (current - 1 + images.length) % images.length;
+    });
+  }, [images.length]);
+
+  const showNext = useCallback(() => {
+    setActiveIndex((current) => {
+      if (current === null || images.length === 0) return current;
+      return (current + 1) % images.length;
+    });
+  }, [images.length]);
+
+  useEffect(() => {
+    if (activeIndex === null) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeViewer();
+      if (event.key === "ArrowLeft") showPrevious();
+      if (event.key === "ArrowRight") showNext();
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [activeIndex, closeViewer, showNext, showPrevious]);
+
+  if (images.length === 0) return null;
+
   return (
-    <>
-      {/* Gallery grid */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+    <div className="relative w-full">
+      {/* Collection information */}
+      <div className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.08] pb-5">
+        <div>
+          <div className="mb-2 flex items-center gap-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#80D8FF] shadow-[0_0_10px_#80D8FF]" />
+            <span className="text-[10px] font-medium tracking-[0.25em] text-[#80D8FF]/75">
+              VISUAL ARCHIVE
+            </span>
+          </div>
+
+          <p className="text-sm text-white/45">
+            A collection of moments, people and memories.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <span className="font-mono text-2xl font-light text-white/80">
+            {String(images.length).padStart(2, "0")}
+          </span>
+          <span className="text-[9px] tracking-[0.2em] text-white/35">
+            PHOTOGRAPHS
+          </span>
+        </div>
+      </div>
+
+      {/* Natural image grid */}
+      <div className="columns-2 gap-3 sm:columns-3 sm:gap-4 lg:columns-4">
         {visibleImages.map((image, index) => (
           <button
             key={image.id}
             type="button"
             onClick={() => setActiveIndex(index)}
-            aria-label={`View photo ${index + 1}`}
-            className="group relative aspect-[4/3] overflow-hidden rounded-xl bg-white/5 text-left"
+            aria-label={`Open photograph ${index + 1}`}
+            className="group relative mb-3 block w-full break-inside-avoid overflow-hidden rounded-xl border border-white/[0.07] bg-[#0b1422] text-left outline-none transition-all duration-300 hover:-translate-y-1 hover:border-[#80D8FF]/40 hover:shadow-[0_12px_35px_rgba(0,0,0,0.3)] focus-visible:ring-2 focus-visible:ring-[#80D8FF] sm:mb-4"
           >
             <img
               src={image.publicUrl}
-              alt={image.caption || "Campus gallery photo"}
+              alt={image.caption || "Gallery photograph"}
               loading="lazy"
-              decoding="async"
-              fetchPriority="low"
-              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              className="block h-auto w-full transition-transform duration-500 ease-out group-hover:scale-[1.025]"
             />
 
-            <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent opacity-60 transition-opacity group-hover:opacity-100" />
-
-            {image.caption && (
-              <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/85 to-transparent px-3 pb-3 pt-8 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100">
-                {image.caption}
-              </span>
+            {/* Subtle bottom caption */}
+            {image.caption?.trim() && (
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#050811]/90 via-[#050811]/45 to-transparent px-3 pb-3 pt-12 opacity-0 transition-opacity duration-300 group-hover:opacity-100 sm:px-4 sm:pb-4">
+                <p className="line-clamp-2 text-xs font-medium text-white sm:text-sm">
+                  {image.caption}
+                </p>
+              </div>
             )}
+
+            {/* Photo number */}
+            <span className="absolute left-2 top-2 rounded-md border border-white/15 bg-black/40 px-2 py-1 font-mono text-[9px] text-white/75 opacity-0 backdrop-blur-sm transition-opacity duration-300 group-hover:opacity-100">
+              {String(index + 1).padStart(3, "0")}
+            </span>
           </button>
         ))}
       </div>
 
-      {/* View more / View less */}
+      {/* Expand / collapse */}
       {images.length > INITIAL_VISIBLE_COUNT && (
-        <div className="mt-9 flex justify-center">
+        <div className="relative mt-10 flex flex-col items-center gap-4">
+          <div className="flex items-center gap-3">
+            <span className="h-px w-10 bg-gradient-to-r from-transparent to-[#80D8FF]/40" />
+            <span className="text-[9px] tracking-[0.25em] text-white/35">
+              {showAll ? "THE COMPLETE COLLECTION" : "THERE'S MORE TO EXPLORE"}
+            </span>
+            <span className="h-px w-10 bg-gradient-to-l from-transparent to-[#80D8FF]/40" />
+          </div>
+
           <button
             type="button"
             onClick={() => setShowAll((current) => !current)}
-            aria-expanded={showAll}
-            className="group inline-flex items-center gap-3 rounded-full border border-[#80D8FF]/30 bg-[#80D8FF]/[0.04] px-6 py-3 text-xs font-medium tracking-wide text-white/75 transition duration-300 hover:border-[#80D8FF]/75 hover:bg-[#80D8FF]/10 hover:text-white hover:shadow-[0_0_25px_rgba(80,170,255,0.12)]"
+            className="group inline-flex items-center gap-4 rounded-full border border-[#80D8FF]/25 bg-[#80D8FF]/[0.06] px-7 py-3.5 text-sm font-medium text-white/85 transition-all duration-300 hover:border-[#80D8FF]/60 hover:bg-[#80D8FF]/[0.13] hover:text-[#80D8FF]"
           >
-            {showAll
-              ? "Show less"
-              : `View more photos (${images.length - INITIAL_VISIBLE_COUNT})`}
+            {showAll ? "Show less" : "Explore all photographs"}
 
             <span
-              className={`text-[#80D8FF] transition-transform duration-300 ${
-                showAll ? "rotate-180" : "group-hover:translate-y-0.5"
+              className={`text-lg transition-transform duration-300 ${
+                showAll ? "rotate-180" : "group-hover:translate-y-1"
               }`}
             >
               ↓
             </span>
           </button>
+
+          <span className="font-mono text-[10px] tracking-widest text-white/30">
+            {showAll
+              ? `${images.length} / ${images.length} PHOTOGRAPHS`
+              : `${Math.min(INITIAL_VISIBLE_COUNT, images.length)} / ${images.length} PHOTOGRAPHS`}
+          </span>
         </div>
       )}
 
-      {/* Full-screen photo viewer */}
-      {activeImage &&
-        portalReady &&
+      {/* Fullscreen viewer */}
+      {portalReady &&
+        activeImage &&
+        activeIndex !== null &&
         createPortal(
           <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center overflow-hidden bg-black/45 p-3 backdrop-blur-2xl sm:p-6"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Photo viewer"
-            onClick={closeLightbox}
+            className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-[#050811]/95 p-4 backdrop-blur-2xl sm:p-8"
+            onClick={closeViewer}
           >
+            <div
+              className="pointer-events-none absolute inset-0 scale-110 bg-cover bg-center opacity-20 blur-3xl"
+              style={{
+                backgroundImage: `url("${activeImage.publicUrl}")`,
+              }}
+            />
+
+            <div className="pointer-events-none absolute inset-0 bg-[#050811]/65" />
+
             {/* Close */}
             <button
               type="button"
-              onClick={closeLightbox}
+              onClick={closeViewer}
               aria-label="Close photo viewer"
-              className="absolute right-4 top-4 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-2xl text-white transition hover:border-[#80D8FF]/60 hover:bg-white/20 sm:right-7 sm:top-7"
+              className="absolute right-5 top-5 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-2xl text-white/80 backdrop-blur-xl transition hover:rotate-90 hover:border-[#80D8FF]/50 hover:text-[#80D8FF] sm:right-8 sm:top-8"
             >
               ×
             </button>
@@ -173,43 +209,42 @@ export default function GalleryGrid({ images }: GalleryGridProps) {
                   showPrevious();
                 }}
                 aria-label="Previous photo"
-                className="absolute left-3 top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/50 text-2xl text-white transition hover:border-[#80D8FF]/60 hover:bg-white/15 sm:left-7 sm:h-12 sm:w-12"
+                className="absolute left-3 top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/30 text-xl text-white/80 backdrop-blur-xl transition hover:scale-110 hover:border-[#80D8FF]/50 hover:text-[#80D8FF] sm:left-8"
               >
-                ‹
+                ←
               </button>
             )}
 
-            {/* Image and caption */}
+            {/* Main photograph */}
             <div
-              className="relative flex h-full w-full max-w-7xl flex-col items-center justify-center gap-4 py-16"
+              className="relative z-10 flex max-h-[88vh] w-full max-w-6xl flex-col items-center"
               onClick={(event) => event.stopPropagation()}
             >
-              <img
-                key={activeImage.id}
-                src={activeImage.publicUrl}
-                alt={activeImage.caption || "Campus gallery photo"}
-                loading="eager"
-                decoding="async"
-                style={{
-                  width: "auto",
-                  height: "auto",
-                  maxWidth: "88vw",
-                  maxHeight: "calc(100dvh - 12rem)",
-                  objectFit: "contain",
-                }}
-                className="!block shrink-0 rounded-lg shadow-2xl"
-              />
+              <div className="flex min-h-0 w-full flex-1 items-center justify-center">
+                <img
+                  src={activeImage.publicUrl}
+                  alt={activeImage.caption || "Gallery photograph"}
+                  className="max-h-[75vh] max-w-full rounded-lg object-contain shadow-2xl"
+                />
+              </div>
 
-              <div className="max-w-full text-center">
-                {activeImage.caption && (
-                  <p className="max-w-2xl text-sm text-white">
-                    {activeImage.caption}
+              <div className="mt-5 flex w-full max-w-4xl items-center justify-between gap-4">
+                <div className="min-w-0">
+                  {activeImage.caption?.trim() && (
+                    <p className="truncate text-sm text-white/85 sm:text-base">
+                      {activeImage.caption}
+                    </p>
+                  )}
+
+                  <p className="mt-1 text-[10px] tracking-[0.2em] text-white/35">
+                    IET CAMPUS · VISUAL ARCHIVE
                   </p>
-                )}
+                </div>
 
-                <p className="mt-2 text-xs text-zinc-400">
-                  {activeIndex! + 1} / {images.length}
-                </p>
+                <span className="shrink-0 font-mono text-xs text-[#80D8FF]">
+                  {String(activeIndex + 1).padStart(3, "0")} /{" "}
+                  {String(images.length).padStart(3, "0")}
+                </span>
               </div>
             </div>
 
@@ -222,14 +257,16 @@ export default function GalleryGrid({ images }: GalleryGridProps) {
                   showNext();
                 }}
                 aria-label="Next photo"
-                className="absolute right-3 top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/50 text-2xl text-white transition hover:border-[#80D8FF]/60 hover:bg-white/15 sm:right-7 sm:h-12 sm:w-12"
+                className="absolute right-3 top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/30 text-xl text-white/80 backdrop-blur-xl transition hover:scale-110 hover:border-[#80D8FF]/50 hover:text-[#80D8FF] sm:right-8"
               >
-                ›
+                →
               </button>
             )}
           </div>,
           document.body
         )}
-    </>
+    </div>
   );
 }
+
+
