@@ -1,5 +1,6 @@
 
 "use client";
+import ClubProfileManagement from "./ClubProfileManagement";
 import GalleryManagement from "./GalleryManagement";
 import RegistrationsManagement from "./RegistrationsManagement";
 import CreateEventForm from "./CreateEventForm";
@@ -670,6 +671,13 @@ export default function DashboardContent() {
   return (
     <div className="space-y-12">
       {data.staff.role === "admin" && <StaffManagement />}
+      {(data.staff.role === "admin" ||
+       data.staff.role === "mentor") && (
+       <ClubProfileManagement
+         role={data.staff.role}
+         clubSlugs={data.staff.clubSlugs}
+       />
+     )}
 
       <AnnouncementManagement
       role={data.staff.role}
@@ -684,6 +692,11 @@ export default function DashboardContent() {
      {canReview && (
        <GalleryManagement
          role={data.staff.role}
+         clubSlugs={
+           data.staff.role === "admin"
+             ? ["technical", "sports", "media", "literature", "cultural"]
+             : data.staff.clubSlugs
+         }
          events={data.events.map((event) => ({
            slug: event.slug,
            title: event.title,

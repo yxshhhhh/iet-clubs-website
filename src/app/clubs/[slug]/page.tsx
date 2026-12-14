@@ -1,7 +1,12 @@
-import Link from "next/link";
+import MediaClubExperience from "@/app/clubs/MediaClubExperience";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { clubs } from "@/lib/clubs";
-
+import { getClubPageData } from "@/lib/get-club-page-data";
+import TechnicalClubExperience from "@/app/clubs/TechnicalClubExperience";
+import SportsClubExperience from "@/app/clubs/SportsClubExperience";
+import LiteratureClubExperience from "@/app/clubs/LiteratureClubExperience";
+import CulturalClubExperience from "@/app/clubs/CulturalClubExperience";
 type ClubPageProps = {
   params: Promise<{
     slug: string;
@@ -18,10 +23,80 @@ export const instant = false;
 
 export default async function ClubPage({ params }: ClubPageProps) {
   const { slug } = await params;
+
   const club = clubs.find((item) => item.slug === slug);
 
   if (!club) {
     notFound();
+  }
+
+  await connection();
+
+  const {
+    profile,
+    upcomingEvents,
+    pastEvents,
+    galleryImages,
+  } = await getClubPageData(club.slug);
+
+  if (club.slug === "technical") {
+    return (
+      <TechnicalClubExperience
+        club={club}
+        profile={profile}
+        upcomingEvents={upcomingEvents}
+        pastEvents={pastEvents}
+        galleryImages={galleryImages}
+      />
+    );
+  }
+
+  if (club.slug === "sports") {
+    return (
+      <SportsClubExperience
+        club={club}
+        profile={profile}
+        upcomingEvents={upcomingEvents}
+        pastEvents={pastEvents}
+        galleryImages={galleryImages}
+      />
+    );
+  }
+
+  if (club.slug === "media") {
+    return (
+      <MediaClubExperience
+        club={club}
+        profile={profile}
+        upcomingEvents={upcomingEvents}
+        pastEvents={pastEvents}
+        galleryImages={galleryImages}
+      />
+    );
+  }
+
+  if (club.slug === "literature") {
+    return (
+      <LiteratureClubExperience
+        club={club}
+        profile={profile}
+        upcomingEvents={upcomingEvents}
+        pastEvents={pastEvents}
+        galleryImages={galleryImages}
+      />
+    );
+  }
+
+  if (club.slug === "cultural") {
+    return (
+      <CulturalClubExperience
+        club={club}
+        profile={profile}
+        upcomingEvents={upcomingEvents}
+        pastEvents={pastEvents}
+        galleryImages={galleryImages}
+      />
+    );
   }
 
   return (
@@ -31,13 +106,13 @@ export default async function ClubPage({ params }: ClubPageProps) {
         style={{ backgroundColor: club.background }}
       >
         <div className="mx-auto max-w-7xl">
-          <Link
+          <a
             href="/clubs"
             className="inline-flex items-center gap-2 text-sm text-[var(--muted)] transition hover:text-[var(--foreground)]"
           >
             <span aria-hidden="true">←</span>
             All clubs
-          </Link>
+          </a>
 
           <div className="mt-16 max-w-4xl sm:mt-24">
             <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[var(--muted)]">
@@ -70,15 +145,14 @@ export default async function ClubPage({ params }: ClubPageProps) {
             <p className="mt-8 max-w-2xl text-base leading-8 text-[var(--muted)] sm:text-lg">
               {club.description}
             </p>
-            
-            <Link
+
+            <a
               href={`/join/apply?club=${club.slug}`}
               className="mt-8 inline-flex items-center gap-3 rounded-full bg-[#252A2D] px-6 py-3 text-sm font-medium text-white transition hover:bg-[#4D91A4]"
             >
               Join This Club
               <span aria-hidden="true">↗</span>
-            </Link>
-
+            </a>
           </div>
         </div>
       </section>
@@ -94,16 +168,16 @@ export default async function ClubPage({ params }: ClubPageProps) {
 
         <p className="mt-4 max-w-xl text-base leading-8 text-[var(--muted)]">
           Club events, photographs, activities, and joining information
-          will be added as we build the next parts of the website.
+          will be added as we build the individual club experiences.
         </p>
 
-        <Link
+        <a
           href="/clubs"
           className="mt-8 inline-flex items-center gap-3 rounded-full border border-[var(--stone)] px-5 py-3 text-sm font-medium transition hover:border-[var(--foreground)]"
         >
           Explore all clubs
           <span aria-hidden="true">↗</span>
-        </Link>
+        </a>
       </section>
     </main>
   );

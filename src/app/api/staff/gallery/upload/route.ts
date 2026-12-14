@@ -10,6 +10,14 @@ const allowedTypes = [
   "image/webp",
 ] as const;
 
+const validClubSlugs = [
+  "technical",
+  "sports",
+  "media",
+  "literature",
+  "cultural",
+];
+
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const MAX_FILES = 10;
 const MAX_IMAGE_WIDTH = 1920;
@@ -37,6 +45,7 @@ export async function POST(request: Request) {
 
     const files = formData.getAll("images");
     const eventSlug = formData.get("event_slug");
+    const clubSlug = formData.get("club_slug");
     const rawCaption = formData.get("caption");
 
     if (
@@ -58,13 +67,38 @@ export async function POST(request: Request) {
       );
     }
 
+    const isEventGallery =
+      typeof eventSlug === "string" && !!eventSlug.trim();
+
+    const isClubGallery =
+      typeof clubSlug === "string" && !!clubSlug.trim();
+
+    if (isEventGallery === isClubGallery) {
+      return NextResponse.json(
+        { error: "Choose exactly one event or club gallery." },
+        { status: 400 }
+      );
+    }
+
     if (
-      typeof eventSlug !== "string" ||
-      !eventSlug.trim() ||
-      eventSlug.length > 100
+      eventSlug !== null &&
+      (typeof eventSlug !== "string" ||
+        !eventSlug.trim() ||
+        eventSlug.length > 100)
     ) {
       return NextResponse.json(
-        { error: "Select a valid event." },
+        { error: "Invalid event." },
+        { status: 400 }
+      );
+    }
+
+    if (
+      clubSlug !== null &&
+      (typeof clubSlug !== "string" ||
+        !validClubSlugs.includes(clubSlug))
+    ) {
+      return NextResponse.json(
+        { error: "Invalid club." },
         { status: 400 }
       );
     }
@@ -79,36 +113,49 @@ export async function POST(request: Request) {
       );
     }
 
-    const { data: event, error: eventError } = await supabaseAdmin
-      .from("events")
-      .select("slug, club_slug")
-      .eq("slug", eventSlug)
-      .maybeSingle();
+    let targetClubSlug: string;
+    let targetEventSlug: string | null = null;
 
-    if (eventError) {
-      console.error("Gallery event lookup failed:", eventError.message);
+    if (isEventGallery) {
+      const { data: event, error: eventError } =
+        await supabaseAdmin
+          .from("events")
+          .select("slug, club_slug")
+          .eq("slug", eventSlug as string)
+          .maybeSingle();
 
-      return NextResponse.json(
-        { error: "Could not verify the selected event." },
-        { status: 500 }
-      );
-    }
+      if (eventError) {
+        console.error(
+          "Gallery event lookup failed:",
+          eventError.message
+        );
 
-    if (!event) {
-      return NextResponse.json(
-        { error: "The selected event does not exist." },
-        { status: 404 }
-      );
+        return NextResponse.json(
+          { error: "Could not verify the selected event." },
+          { status: 500 }
+        );
+      }
+
+      if (!event) {
+        return NextResponse.json(
+          { error: "The selected event does not exist." },
+          { status: 404 }
+        );
+      }
+
+      targetClubSlug = event.club_slug;
+      targetEventSlug = event.slug;
+    } else {
+      targetClubSlug = clubSlug as string;
     }
 
     if (
       staff.role === "mentor" &&
-      !(staff.clubSlugs ?? []).includes(event.club_slug)
+      !(staff.clubSlugs ?? []).includes(targetClubSlug)
     ) {
       return NextResponse.json(
         {
-          error:
-            "You can only upload photos for events in your assigned clubs.",
+          error: "You can only upload photos for your assigned clubs.",
         },
         { status: 403 }
       );
@@ -178,7 +225,7 @@ export async function POST(request: Request) {
       }
 
       const storagePath =
-        `${event.club_slug}/${crypto.randomUUID()}.webp`;
+        `${targetClubSlug}/${crypto.randomUUID()}.webp`;
 
       const { error: uploadError } = await supabaseAdmin.storage
         .from("gallery")
@@ -202,8 +249,8 @@ export async function POST(request: Request) {
         await supabaseAdmin
           .from("gallery_images")
           .insert({
-            club_slug: event.club_slug,
-            event_slug: event.slug,
+            club_slug: targetClubSlug,
+            event_slug: targetEventSlug,
             storage_path: storagePath,
             caption: rawCaption.trim(),
             uploaded_by: staff.userId,

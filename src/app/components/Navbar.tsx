@@ -9,7 +9,7 @@ const navigation = [
   { label: "Events", href: "/events" },
   { label: "Gallery", href: "/gallery" },
   { label: "Notifications", href: "/notifications" },
-  { label: "Join a club", href: "/clubs" },
+  { label: "Clubs", href: "/clubs" },
 ];
 
 export default function Navbar() {

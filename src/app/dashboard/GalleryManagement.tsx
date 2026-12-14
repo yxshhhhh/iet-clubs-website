@@ -21,6 +21,7 @@ type GalleryEvent = {
 
 type GalleryManagementProps = {
   role: string;
+  clubSlugs: string[];
   events: GalleryEvent[];
 };
 
@@ -55,12 +56,13 @@ const allowedTypes = [
 ];
 
 export default function GalleryManagement({
+  clubSlugs,
   events,
 }: GalleryManagementProps) {
   const [images, setImages] = useState<GalleryImage[]>([]);
-  const [selectedEvent, setSelectedEvent] = useState(
-    events[0]?.slug ?? ""
-  );
+  const [galleryType, setGalleryType] = useState<"event" | "club">("event");
+  const [selectedEvent, setSelectedEvent] = useState(events[0]?.slug ?? "");
+  const [selectedClub, setSelectedClub] = useState(clubSlugs[0] ?? "");
   const [caption, setCaption] = useState("");
   const [selectedFiles, setSelectedFiles] = useState<SelectedFile[]>([]);
 
@@ -85,8 +87,8 @@ export default function GalleryManagement({
   );
 
   const allowedClubSlugs = useMemo(
-    () => new Set(events.map((event) => event.clubSlug)),
-    [events]
+    () => new Set(clubSlugs),
+    [clubSlugs]
   );
 
   const visibleImages = useMemo(
@@ -111,11 +113,11 @@ export default function GalleryManagement({
 
       const key = linkedEvent
         ? `event:${linkedEvent.slug}`
-        : `unassigned:${image.club_slug}`;
+        : `club:${image.club_slug}`;
 
       const title = linkedEvent
         ? linkedEvent.title
-        : `Unassigned photos`;
+        : `${clubNames[image.club_slug] ?? image.club_slug} club gallery`;
 
       const clubLabel =
         clubNames[image.club_slug] ?? image.club_slug;
@@ -273,8 +275,13 @@ export default function GalleryManagement({
       return;
     }
 
-    if (!selectedEvent) {
+    if (galleryType === "event" && !selectedEvent) {
       setError("Please select an event.");
+      return;
+    }
+
+    if (galleryType === "club" && !selectedClub) {
+      setError("Please select a club.");
       return;
     }
 
@@ -284,7 +291,12 @@ export default function GalleryManagement({
       formData.append("images", item.file);
     });
 
-    formData.append("event_slug", selectedEvent);
+    if (galleryType === "event") {
+      formData.append("event_slug", selectedEvent);
+    } else {
+      formData.append("club_slug", selectedClub);
+    }
+
     formData.append("caption", caption);
 
     setUploading(true);
@@ -371,20 +383,6 @@ export default function GalleryManagement({
     }
   }
 
-  if (events.length === 0) {
-    return (
-      <section id="gallery-management">
-        <h2 className="text-lg font-semibold text-white">
-          Gallery management
-        </h2>
-        <p className="mt-2 text-sm text-zinc-500">
-          No events are currently available for your assigned clubs.
-          Create or get assigned to an event before uploading photos.
-        </p>
-      </section>
-    );
-  }
-
   return (
     <section id="gallery-management">
       <div className="mb-6">
@@ -392,8 +390,9 @@ export default function GalleryManagement({
           Gallery management
         </h2>
         <p className="mt-1 text-sm text-zinc-500">
-          Upload and manage photos for individual events. Photos appear in
-          both the main campus gallery and their respective event pages.
+          Upload and manage photos for clubs and individual events. Event
+          photos appear in the main campus gallery and their respective
+          event pages.
         </p>
       </div>
 
@@ -402,29 +401,79 @@ export default function GalleryManagement({
         className="rounded-2xl border border-white/10 bg-[#111114] p-6"
       >
         <h3 className="text-sm font-semibold text-white">
-          Upload event photos
+          Upload photos
         </h3>
 
-        <div className="mt-5 grid gap-5 sm:grid-cols-2">
-          <label className="block">
-            <span className="mb-2 block text-xs text-zinc-400">
-              Select event
-            </span>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={() => setGalleryType("event")}
+            disabled={uploading}
+            className={`rounded-xl px-5 py-2.5 text-sm transition ${
+              galleryType === "event"
+                ? "bg-blue-500 text-white"
+                : "border border-white/10 text-zinc-400 hover:bg-white/5"
+            }`}
+          >
+            Event gallery
+          </button>
 
-            <select
-              value={selectedEvent}
-              onChange={(event) => setSelectedEvent(event.target.value)}
-              required
-              disabled={uploading}
-              className="w-full rounded-xl border border-white/10 bg-[#19191d] px-4 py-3 text-sm text-white"
-            >
-              {events.map((event) => (
-                <option key={event.slug} value={event.slug}>
-                  {event.title} — {clubNames[event.clubSlug] ?? event.clubSlug}
-                </option>
-              ))}
-            </select>
-          </label>
+          <button
+            type="button"
+            onClick={() => setGalleryType("club")}
+            disabled={uploading || clubSlugs.length === 0}
+            className={`rounded-xl px-5 py-2.5 text-sm transition ${
+              galleryType === "club"
+                ? "bg-blue-500 text-white"
+                : "border border-white/10 text-zinc-400 hover:bg-white/5"
+            }`}
+          >
+            Club gallery
+          </button>
+        </div>
+
+        <div className="mt-5 grid gap-5 sm:grid-cols-2">
+          {galleryType === "event" ? (
+            <label className="block">
+              <span className="mb-2 block text-xs text-zinc-400">
+                Select event
+              </span>
+
+              <select
+                value={selectedEvent}
+                onChange={(event) => setSelectedEvent(event.target.value)}
+                required
+                disabled={uploading || events.length === 0}
+                className="w-full rounded-xl border border-white/10 bg-[#19191d] px-4 py-3 text-sm text-white"
+              >
+                {events.map((event) => (
+                  <option key={event.slug} value={event.slug}>
+                    {event.title} — {clubNames[event.clubSlug] ?? event.clubSlug}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <label className="block">
+              <span className="mb-2 block text-xs text-zinc-400">
+                Select club
+              </span>
+
+              <select
+                value={selectedClub}
+                onChange={(event) => setSelectedClub(event.target.value)}
+                required
+                disabled={uploading || clubSlugs.length === 0}
+                className="w-full rounded-xl border border-white/10 bg-[#19191d] px-4 py-3 text-sm text-white"
+              >
+                {clubSlugs.map((slug) => (
+                  <option key={slug} value={slug}>
+                    {clubNames[slug] ?? slug}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
 
           <label className="block">
             <span className="mb-2 block text-xs text-zinc-400">
@@ -575,7 +624,12 @@ export default function GalleryManagement({
 
         <button
           type="submit"
-          disabled={uploading || !selectedEvent || selectedFiles.length === 0}
+          disabled={
+            uploading ||
+            selectedFiles.length === 0 ||
+            (galleryType === "event" && !selectedEvent) ||
+            (galleryType === "club" && !selectedClub)
+          }
           className="mt-6 rounded-xl bg-blue-500 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-400 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {uploading
@@ -646,7 +700,7 @@ export default function GalleryManagement({
               No gallery photos uploaded yet.
             </p>
             <p className="mt-2 text-xs text-zinc-600">
-              Upload your first event photo using the form above.
+              Upload your first club or event photo using the form above.
             </p>
           </div>
         ) : (
