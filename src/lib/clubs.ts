@@ -10,6 +10,47 @@ export type Club = {
   accent: string;
 };
 
+export type ClubEvent = {
+  slug: string;
+  title: string;
+  category: string;
+  description: string;
+  event_date: string | null;
+  event_time: string | null;
+  location: string;
+  event_status: "upcoming" | "completed";
+  poster_url: string | null;
+};
+
+export type ClubProfile = {
+  about: string | null;
+  mission: string | null;
+  activities: string | null;
+  mentor_name: string | null;
+  mentor_designation: string | null;
+  mentor_bio: string | null;
+  mentor_photo_path: string | null;
+  secretary_name: string | null;
+  secretary_designation: string | null;
+  secretary_bio: string | null;
+  secretary_photo_path: string | null;
+};
+
+export type ClubGalleryImage = {
+  id: string;
+  storage_path: string;
+  caption: string | null;
+  created_at: string;
+};
+
+export type ClubExperienceProps = {
+  club: Club;
+  profile: ClubProfile | null;
+  upcomingEvents: ClubEvent[];
+  pastEvents: ClubEvent[];
+  galleryImages: ClubGalleryImage[];
+};
+
 export const clubs: Club[] = [
   {
     slug: "technical",
