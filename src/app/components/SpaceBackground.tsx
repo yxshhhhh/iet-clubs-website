@@ -294,10 +294,12 @@ export default function SpaceBackground() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-0 overflow-hidden bg-[#050811]"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#050811]"
     >
       {/* Photographic deep-space background */}
-      <div className="absolute inset-0 bg-[url('/images/space/space-background.png')] bg-cover bg-center bg-no-repeat opacity-100" />
+      <div
+       className="absolute inset-0 bg-[url('/images/space/space-background.png')] bg-contain bg-center bg-no-repeat opacity-100"
+     />
 
       {/* Dark atmosphere overlay */}
       <div className="absolute inset-0 bg-[#050811]/5" />

@@ -82,22 +82,22 @@ export default function GalleryGrid({ images }: GalleryGridProps) {
       <div className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.08] pb-5">
         <div>
           <div className="mb-2 flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#80D8FF] shadow-[0_0_10px_#80D8FF]" />
-            <span className="text-[10px] font-medium tracking-[0.25em] text-[#80D8FF]/75">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#80D8FF] shadow-[0_0_12px_#80D8FF]" />
+            <span className="text-[10px] font-medium tracking-[0.25em] text-[#80D8FF] [text-shadow:0_0_10px_rgba(128,216,255,0.45)]">
               VISUAL ARCHIVE
             </span>
           </div>
 
-          <p className="text-sm text-white/45">
+          <p className="text-sm text-white/75 [text-shadow:0_0_12px_rgba(128,216,255,0.18)]">
             A collection of moments, people and memories.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="font-mono text-2xl font-light text-white/80">
+          <span className="font-mono text-2xl font-light text-white/90 [text-shadow:0_0_12px_rgba(128,216,255,0.3)]">
             {String(images.length).padStart(2, "0")}
           </span>
-          <span className="text-[9px] tracking-[0.2em] text-white/35">
+          <span className="text-[9px] tracking-[0.2em] text-white/65 [text-shadow:0_0_8px_rgba(128,216,255,0.2)]">
             PHOTOGRAPHS
           </span>
         </div>
@@ -142,7 +142,7 @@ export default function GalleryGrid({ images }: GalleryGridProps) {
         <div className="relative mt-10 flex flex-col items-center gap-4">
           <div className="flex items-center gap-3">
             <span className="h-px w-10 bg-gradient-to-r from-transparent to-[#80D8FF]/40" />
-            <span className="text-[9px] tracking-[0.25em] text-white/35">
+            <span className="text-[9px] tracking-[0.25em] text-white/70 [text-shadow:0_0_10px_rgba(128,216,255,0.25)]">
               {showAll ? "THE COMPLETE COLLECTION" : "THERE'S MORE TO EXPLORE"}
             </span>
             <span className="h-px w-10 bg-gradient-to-l from-transparent to-[#80D8FF]/40" />
@@ -164,7 +164,7 @@ export default function GalleryGrid({ images }: GalleryGridProps) {
             </span>
           </button>
 
-          <span className="font-mono text-[10px] tracking-widest text-white/30">
+          <span className="font-mono text-[10px] tracking-widest text-white/65 [text-shadow:0_0_8px_rgba(128,216,255,0.2)]">
             {showAll
               ? `${images.length} / ${images.length} PHOTOGRAPHS`
               : `${Math.min(INITIAL_VISIBLE_COUNT, images.length)} / ${images.length} PHOTOGRAPHS`}
@@ -236,7 +236,7 @@ export default function GalleryGrid({ images }: GalleryGridProps) {
                     </p>
                   )}
 
-                  <p className="mt-1 text-[10px] tracking-[0.2em] text-white/35">
+                  <p className="mt-1 text-[10px] tracking-[0.2em] text-white/65 [text-shadow:0_0_10px_rgba(128,216,255,0.25)]">
                     IET CAMPUS · VISUAL ARCHIVE
                   </p>
                 </div>
@@ -268,5 +268,3 @@ export default function GalleryGrid({ images }: GalleryGridProps) {
     </div>
   );
 }
-
-

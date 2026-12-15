@@ -158,201 +158,200 @@ export default function ImmersiveHomepage() {
   const activeClub = journeyClubs[activeIndex];
 
   return (
-    <main className="min-h-screen overflow-clip bg-[#050811] text-[#F4F5F6]">
-      {/* Hero and sticky 3D club journey */}
-      <div className="relative">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none sticky top-0 z-0 -mb-[100svh] h-svh"
-        >
-          {/* Space background image */}
+    <main className="relative min-h-screen overflow-clip bg-transparent text-[#F4F5F6]">
+      <div className="relative z-10">
+        {/* Hero and sticky 3D club journey */}
+        <div className="relative">
           <div
-            className="absolute inset-0 bg-cover bg-center"
-            style={{
-              backgroundImage:
-                "linear-gradient(rgba(3, 8, 20, 0.22), rgba(3, 8, 20, 0.22)), url('/images/space-background.webp')",
-            }}
-          />
-
-          {/* Existing interactive Three.js scene */}
-          <HeroScene progressRef={sceneProgress} />
-        </div>
-
-        {/* Opening hero */}
-        <section
-          id="hero-title"
-          aria-labelledby="hero-heading"
-          className="relative z-10 flex min-h-svh flex-col justify-between px-5 pb-8 pt-32 sm:px-8 sm:pb-12 sm:pt-36 lg:px-12"
-        >
-          <div className="mx-auto w-full max-w-7xl">
-            <p className="mb-3 text-[10px] font-medium uppercase tracking-[0.28em] text-white/65 sm:text-xs">
-              IET · Student Communities
-            </p>
-
-            <h1
-              id="hero-heading"
-              className="max-w-sm text-3xl font-medium leading-tight tracking-[-0.05em] sm:text-4xl lg:text-5xl"
-            >
-              Five worlds.
-              <br />
-              <span className="text-white/55">One campus.</span>
-            </h1>
+            aria-hidden="true"
+            className="pointer-events-none sticky top-0 z-0 -mb-[100svh] h-svh"
+          >
+            {/* Existing interactive Three.js scene */}
+            <HeroScene progressRef={sceneProgress} />
           </div>
 
-          <a
-            href="#clubs"
-            className="mx-auto inline-flex w-full max-w-7xl items-center justify-end gap-3 text-[10px] uppercase tracking-[0.18em] text-white/70 transition hover:text-white sm:text-xs"
+          {/* Opening hero */}
+          <section
+            id="hero-title"
+            aria-labelledby="hero-heading"
+            className="relative z-10 flex min-h-svh flex-col justify-between px-5 pb-8 pt-32 sm:px-8 sm:pb-12 sm:pt-36 lg:px-12"
           >
-            Begin the journey
-            <span aria-hidden="true" className="animate-bounce">
-              ↓
-            </span>
-          </a>
-        </section>
-
-        {/* Scroll-controlled club chapters */}
-        <section
-          id="clubs"
-          ref={chapterTrack}
-          aria-label="Explore the five club worlds"
-          className="relative z-10 h-[500svh]"
-        >
-          <div className="sticky top-0 flex h-svh items-center px-5 sm:px-8 lg:px-12">
             <div className="mx-auto w-full max-w-7xl">
-              <div
-                aria-live="polite"
-                className="relative max-w-md"
-                style={{ minHeight: "15rem" }}
+              <p className="mb-3 text-[10px] font-medium uppercase tracking-[0.28em] text-white/65 sm:text-xs">
+                IET · Student Communities
+              </p>
+
+              <h1
+                id="hero-heading"
+                className="max-w-sm text-3xl font-medium leading-tight tracking-[-0.05em] sm:text-4xl lg:text-5xl"
               >
-                {journeyClubs.map((club, index) => {
-                  const isActive = activeIndex === index && !(
-                    isEndingJourney && index === journeyClubs.length - 1
-                  );
+                Five worlds.
+                <br />
+                <span className="text-white/55">One campus.</span>
+              </h1>
+            </div>
 
-                  return (
-                    <div
-                      key={club.slug}
-                      aria-hidden={!isActive}
-                      className={`absolute inset-0 flex flex-col items-start justify-center transition-[opacity,transform,filter] duration-700 ease-out motion-reduce:transition-none ${
-                        isActive
-                          ? "translate-y-0 scale-100 opacity-100 blur-0"
-                          : "pointer-events-none translate-y-5 scale-[0.985] opacity-0 blur-[2px]"
-                      }`}
-                    >
-                      <p
-                        className="mb-4 text-xs font-medium uppercase tracking-[0.24em]"
-                        style={{ color: club.glow }}
+            <a
+              href="#clubs"
+              className="mx-auto inline-flex w-full max-w-7xl items-center justify-end gap-3 text-[10px] uppercase tracking-[0.18em] text-white/70 transition hover:text-white sm:text-xs"
+            >
+              Begin the journey
+              <span aria-hidden="true" className="animate-bounce">
+                ↓
+              </span>
+            </a>
+          </section>
+
+          {/* Scroll-controlled club chapters */}
+          <section
+            id="clubs"
+            ref={chapterTrack}
+            aria-label="Explore the five club worlds"
+            className="relative z-10 h-[500svh]"
+          >
+            <div className="sticky top-0 flex h-svh items-center px-5 sm:px-8 lg:px-12">
+              <div className="mx-auto w-full max-w-7xl">
+                <div
+                  aria-live="polite"
+                  className="relative max-w-md"
+                  style={{ minHeight: "15rem" }}
+                >
+                  {journeyClubs.map((club, index) => {
+                    const isActive = activeIndex === index && !(
+                      isEndingJourney && index === journeyClubs.length - 1
+                    );
+
+                    return (
+                      <div
+                        key={club.slug}
+                        aria-hidden={!isActive}
+                        className={`absolute inset-0 flex flex-col items-start justify-center transition-[opacity,transform,filter] duration-700 ease-out motion-reduce:transition-none ${
+                          isActive
+                            ? "translate-y-0 scale-100 opacity-100 blur-0"
+                            : "pointer-events-none translate-y-5 scale-[0.985] opacity-0 blur-[2px]"
+                        }`}
                       >
-                        {club.number} / 05
-                      </p>
+                        <p
+                          className="mb-4 text-xs font-medium uppercase tracking-[0.24em]"
+                          style={{ color: club.glow }}
+                        >
+                          {club.number} / 05
+                        </p>
 
-                      <h2
-                        className={`${club.font} text-4xl font-medium leading-tight tracking-[-0.05em] sm:text-5xl lg:text-6xl`}
-                        style={{ color: club.glow }}
-                      >
-                        {club.name}
-                      </h2>
+                        <h2
+                          className={`${club.font} text-4xl font-medium leading-tight tracking-[-0.05em] sm:text-5xl lg:text-6xl`}
+                          style={{ color: club.glow }}
+                        >
+                          {club.name}
+                        </h2>
 
-                      <p className="mt-4 text-base text-white/75 sm:text-lg">
-                        {club.tagline}
-                      </p>
+                        <p className="mt-4 text-base text-white/75 sm:text-lg">
+                          {club.tagline}
+                        </p>
 
-                      <Link
-                        href={`/clubs/${club.slug}`}
-                        tabIndex={isActive ? 0 : -1}
-                        className="mt-8 inline-flex items-center gap-3 border-b border-white/35 pb-2 text-sm font-medium text-white transition-colors hover:border-white"
-                      >
-                        View club{" "}
-                        <span aria-hidden="true">↗</span>
-                      </Link>
-                    </div>
-                  );
-                })}
+                        <Link
+                          href={`/clubs/${club.slug}`}
+                          tabIndex={isActive ? 0 : -1}
+                          className="mt-8 inline-flex items-center gap-3 border-b border-white/35 pb-2 text-sm font-medium text-white transition-colors hover:border-white"
+                        >
+                          View club{" "}
+                          <span aria-hidden="true">↗</span>
+                        </Link>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </div>
+          </section>
+        </div>
+
+        {/* About section after the 3D club journey */}
+        <section
+          id="about"
+          aria-labelledby="about-title"
+          className="relative z-10 isolate scroll-mt-16 overflow-hidden border-t border-white/10 bg-transparent px-5 py-24 sm:px-8 sm:py-32 lg:px-12"
+        >
+          {/* Subtle background blur */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-0 bg-[#050811]/10 backdrop-blur-[3px]"
+          />
+
+          <div className="relative z-10 mx-auto grid w-full max-w-7xl gap-8 md:grid-cols-[0.85fr_1.15fr] md:gap-16">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-[0.24em] text-white/45">
+                More than a campus
+              </p>
+
+              <h2
+                id="about-title"
+                className="mt-5 max-w-lg text-3xl font-medium leading-tight tracking-[-0.05em] sm:text-4xl lg:text-6xl"
+              >
+                A place to find what moves you.
+              </h2>
+            </div>
+
+            <p className="max-w-2xl self-end text-sm leading-7 text-white/65 sm:text-base sm:leading-8">
+              College life is shaped by the things we create, the people we
+              meet, and the experiences we share. IET clubs bring different
+              interests together, giving students a place to explore ideas,
+              develop skills, and take part in campus life.
+            </p>
           </div>
         </section>
-      </div>
 
-      {/* About section after the 3D club journey */}
-      <section
-        id="about"
-        aria-labelledby="about-title"
-        className="relative z-10 scroll-mt-16 border-t border-white/10 bg-[#0B0D10] px-5 py-24 sm:px-8 sm:py-32 lg:px-12"
-      >
-        <div className="mx-auto grid w-full max-w-7xl gap-8 md:grid-cols-[0.85fr_1.15fr] md:gap-16">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-[0.24em] text-white/45">
-              More than a campus
+        {/* Final call to action */}
+        <section
+          id="find-your-club"
+          className="relative z-10 bg-transparent px-5 sm:px-8 lg:px-12"
+        >
+          <div className="mx-auto max-w-7xl border-t border-white/10 py-16 text-center sm:py-24">
+            <p
+              className="text-xs font-medium uppercase tracking-[0.25em]"
+              style={{ color: activeClub.glow }}
+            >
+              Your story starts here
             </p>
 
-            <h2
-              id="about-title"
-              className="mt-5 max-w-lg text-3xl font-medium leading-tight tracking-[-0.05em] sm:text-4xl lg:text-6xl"
-            >
-              A place to find what moves you.
+            <h2 className="mx-auto mt-5 max-w-3xl text-3xl font-medium leading-tight tracking-[-0.05em] sm:text-5xl lg:text-6xl">
+              There is a place for your passion.
             </h2>
+
+            <p className="mx-auto mt-5 max-w-xl text-sm leading-7 text-white/55 sm:text-base">
+              Explore what interests you, meet people who inspire you, and
+              become part of the campus community.
+            </p>
+
+            <Link
+              href="/clubs"
+              className="mt-8 inline-flex min-h-12 items-center justify-center gap-3 rounded-full border border-white/25 px-7 py-3 text-sm font-medium text-white transition duration-300 hover:border-white/60"
+            >
+              Find your club <span aria-hidden="true">↗</span>
+            </Link>
           </div>
+        </section>
 
-          <p className="max-w-2xl self-end text-sm leading-7 text-white/65 sm:text-base sm:leading-8">
-            College life is shaped by the things we create, the people we
-            meet, and the experiences we share. IET clubs bring different
-            interests together, giving students a place to explore ideas,
-            develop skills, and take part in campus life.
-          </p>
-        </div>
-      </section>
+        {/* Footer */}
+        <footer className="relative z-10 border-t border-white/10 bg-transparent px-5 py-8 sm:px-8 lg:px-12">
+          <div className="mx-auto flex max-w-7xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <Link href="/" className="text-sm font-medium tracking-wide">
+              IET Clubs
+            </Link>
 
-      {/* Final call to action */}
-      <section
-        id="find-your-club"
-        className="relative z-10 bg-[#0B0D10] px-5 sm:px-8 lg:px-12"
-      >
-        <div className="mx-auto max-w-7xl border-t border-white/10 py-16 text-center sm:py-24">
-          <p
-            className="text-xs font-medium uppercase tracking-[0.25em]"
-            style={{ color: activeClub.glow }}
-          >
-            Your story starts here
-          </p>
+            <p className="text-xs text-white/40">
+              Different passions. One community.
+            </p>
 
-          <h2 className="mx-auto mt-5 max-w-3xl text-3xl font-medium leading-tight tracking-[-0.05em] sm:text-5xl lg:text-6xl">
-            There is a place for your passion.
-          </h2>
-
-          <p className="mx-auto mt-5 max-w-xl text-sm leading-7 text-white/55 sm:text-base">
-            Explore what interests you, meet people who inspire you, and
-            become part of the campus community.
-          </p>
-
-          <Link
-            href="/clubs"
-            className="mt-8 inline-flex min-h-12 items-center justify-center gap-3 rounded-full border border-white/25 px-7 py-3 text-sm font-medium text-white transition duration-300 hover:border-white/60"
-          >
-            Find your club <span aria-hidden="true">↗</span>
-          </Link>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="relative z-10 border-t border-white/10 bg-[#0B0D10] px-5 py-8 sm:px-8 lg:px-12">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <Link href="/" className="text-sm font-medium tracking-wide">
-            IET Clubs
-          </Link>
-
-          <p className="text-xs text-white/40">
-            Different passions. One community.
-          </p>
-
-          <Link
-            href="#hero-title"
-            className="inline-flex w-fit items-center gap-2 text-xs text-white/55 transition hover:text-white"
-          >
-            Back to top <span aria-hidden="true">↑</span>
-          </Link>
-        </div>
-      </footer>
+            <Link
+              href="#hero-title"
+              className="inline-flex w-fit items-center gap-2 text-xs text-white/55 transition hover:text-white"
+            >
+              Back to top <span aria-hidden="true">↑</span>
+            </Link>
+          </div>
+        </footer>
+      </div>
     </main>
   );
 }

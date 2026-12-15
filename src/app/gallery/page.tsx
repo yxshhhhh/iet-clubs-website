@@ -2,7 +2,6 @@
 import { Suspense } from "react";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import GalleryGrid, { type GalleryPhoto } from "./GalleryGrid";
-import GalleryStarfield from "./GalleryStarfield";
 
 type GalleryImage = {
   id: string;
@@ -100,7 +99,7 @@ async function GalleryCollections() {
               )}
             </div>
 
-            <p className="text-xs text-white/40">
+            <p className="text-xs text-white/65">
               {event.images.length} photos
             </p>
           </div>
@@ -122,7 +121,7 @@ async function GalleryCollections() {
               </h2>
             </div>
 
-            <p className="text-xs text-white/40">
+            <p className="text-xs text-white/65">
               {campusImages.length} photos
             </p>
           </div>
@@ -136,7 +135,7 @@ async function GalleryCollections() {
           <p className="font-display text-3xl text-white/80">
             No photographs yet.
           </p>
-          <p className="mt-3 text-sm text-white/40">
+          <p className="mt-3 text-sm text-white/65">
             Photos will appear here when they are uploaded.
           </p>
         </div>
@@ -167,9 +166,7 @@ function GalleryLoading() {
 
 export default function GalleryPage() {
   return (
-    <main className="relative isolate min-h-screen overflow-hidden bg-[#050811] px-5 pb-28 pt-32 text-white sm:px-8 lg:px-12">
-      <GalleryStarfield />
-
+    <main className="relative isolate min-h-screen overflow-hidden bg-transparent px-5 pb-28 pt-32 text-white sm:px-8 lg:px-12">
       <div className="pointer-events-none absolute left-1/2 top-20 z-0 h-[500px] w-[700px] -translate-x-1/2 rounded-full bg-[#80D8FF]/[0.07] blur-[150px]" />
 
       <div className="relative z-10 mx-auto max-w-[1450px]">
