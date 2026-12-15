@@ -3,6 +3,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Float } from "@react-three/drei";
 import * as THREE from "three";
@@ -28,45 +29,37 @@ const portalColors = [
 const defaultTheme = "#80D8FF";
 
 /* -----------------------------------------
-   BACKGROUND TWINKLING + DRIFTING STARS
+   LETTER-BY-LETTER HEADLINE
 ----------------------------------------- */
 
-const backgroundStars = Array.from({ length: 90 }, (_, index) => ({
-  id: index,
-  top: `${(index * 37.73 + 8.4) % 100}%`,
-  left: `${(index * 61.37 + 3.2) % 100}%`,
-  size: index % 7 === 0 ? 3 : index % 3 === 0 ? 2 : 1.5,
-  delay: `${(index * 0.37) % 5}s`,
-  duration: `${5 + ((index * 0.29) % 7)}s`,
-  driftX: `${((index * 17.3) % 50) - 25}px`,
-  driftY: `${((index * 13.7) % 50) - 25}px`,
-  colored: index % 3 !== 0,
-}));
-
-function TwinklingStars({ themeColor }: { themeColor: string }) {
+function HeadlineLetters({ text, offset = 0 }: { text: string; offset?: number }) {
   return (
-    <div className="pointer-events-none fixed inset-0 z-[1] overflow-hidden">
-      {backgroundStars.map((star) => (
-        <span
-          key={star.id}
-          className="join-twinkle-star absolute block rounded-full"
-          style={{
-            top: star.top,
-            left: star.left,
-            width: `${star.size}px`,
-            height: `${star.size}px`,
-            backgroundColor: star.colored ? themeColor : "#FFFFFF",
-            boxShadow: star.colored
-              ? `0 0 7px ${themeColor}, 0 0 15px ${themeColor}90`
-              : "0 0 7px #FFFFFF, 0 0 14px #FFFFFF80",
-            animationDelay: star.delay,
-            animationDuration: star.duration,
-            "--drift-x": star.driftX,
-            "--drift-y": star.driftY,
-          } as React.CSSProperties}
-        />
-      ))}
-    </div>
+    <>
+      {Array.from(text).map((character, index) => {
+        if (character === " ") {
+          return (
+            <span key={`${index}-space`} aria-hidden="true">
+              {" "}
+            </span>
+          );
+        }
+
+        return (
+          <span
+            key={`${character}-${index}`}
+            className="join-hero-letter"
+            style={
+              {
+                "--d": `${(offset + index) * 38}ms`,
+              } as CSSProperties
+            }
+            aria-hidden="true"
+          >
+            {character}
+          </span>
+        );
+      })}
+    </>
   );
 }
 
@@ -701,7 +694,7 @@ export default function JoinPage() {
   return (
     <main
       style={pageStyle}
-      className="relative min-h-screen overflow-x-clip bg-[#050811] pb-24 pt-28 text-[#F4F5F6] transition-colors duration-700 sm:pt-32"
+      className="relative min-h-screen overflow-x-clip bg-transparent pb-24 pt-28 text-[#F4F5F6] transition-colors duration-700 sm:pt-32"
     >
       {/* PAGE-WIDE COLOUR ATMOSPHERE */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -738,9 +731,6 @@ export default function JoinPage() {
           }}
         />
 
-        {/* TWINKLING STARS */}
-        <TwinklingStars themeColor={themeColor} />
-
         {/* SUBTLE SPACE TEXTURE */}
         <div className="absolute inset-0 opacity-[0.12] [background-image:radial-gradient(rgba(255,255,255,0.4)_0.7px,transparent_0.7px)] [background-size:34px_34px]" />
       </div>
@@ -776,21 +766,31 @@ export default function JoinPage() {
             </Reveal>
 
             <Reveal delay={120} reducedMotion={reducedMotion}>
-              <h1 className="max-w-4xl font-display text-[clamp(3.5rem,8vw,7.5rem)] font-semibold leading-[0.94] tracking-[-0.075em]">
-                Your people.
+              <h1
+                aria-label="Your people. Your universe."
+                className="max-w-4xl font-display text-[clamp(3.5rem,8vw,7.5rem)] font-semibold leading-[0.94] tracking-[-0.075em]"
+              >
+                <span className="join-hero-title-line">
+                  <HeadlineLetters text="Your people." />
+                </span>
                 <br />
-                Your{" "}
-                <span
-                  className="relative inline-block transition-colors duration-700"
-                  style={{ color: themeColor }}
-                >
-                  universe.
-                  {!reducedMotion && (
-                    <span
-                      className="absolute -bottom-2 left-0 h-[3px] w-full origin-left animate-[underline_1.2s_ease-out_0.5s_both]"
-                      style={{ backgroundColor: themeColor }}
-                    />
-                  )}
+                <span className="join-hero-title-line">
+                  <span
+                    className="join-hero-universe"
+                    style={{ color: themeColor }}
+                  >
+                    <span className="join-hero-letters">
+                      <HeadlineLetters text="Your universe." offset={12} />
+                    </span>
+
+                    {!reducedMotion && (
+                      <span
+                        aria-hidden="true"
+                        className="join-hero-underline"
+                        style={{ backgroundColor: themeColor }}
+                      />
+                    )}
+                  </span>
                 </span>
               </h1>
             </Reveal>
@@ -819,7 +819,7 @@ export default function JoinPage() {
                   </span>
                 </a>
 
-                <span className="text-xs tracking-wide text-white/45">
+                <span className="text-xs font-bold tracking-[0.12em] text-white/85">
                   05 communities · One campus
                 </span>
               </div>
@@ -859,7 +859,7 @@ export default function JoinPage() {
             />
 
             <p
-              className="mt-1 text-center text-[10px] uppercase tracking-[0.35em] transition-colors duration-700"
+              className="mt-1 text-center text-[10px] font-bold uppercase tracking-[0.3em] transition-colors duration-700"
               style={{ color: `${themeColor}CC` }}
             >
               Different passions. One IET.
@@ -880,7 +880,7 @@ export default function JoinPage() {
                   (word) => (
                     <span
                       key={`${item}-${word}`}
-                      className="font-display text-sm font-semibold tracking-[0.3em] text-white/40 sm:text-base"
+                      className="font-display text-sm font-bold tracking-[0.3em] text-white/85 sm:text-base"
                     >
                       {word}
                       <span
@@ -1178,11 +1178,79 @@ export default function JoinPage() {
           will-change: opacity, transform;
         }
 
+        /* LETTER-BY-LETTER HERO EFFECT */
+        .join-hero-title-line {
+          display: inline-block;
+        }
+
+        .join-hero-universe {
+          position: relative;
+          display: inline-block;
+          white-space: nowrap;
+        }
+
+        .join-hero-letters {
+          display: inline-block;
+        }
+
+        .join-hero-underline {
+          position: absolute;
+          left: 0;
+          bottom: -0.08em;
+          width: 100%;
+          height: 3px;
+          transform: scaleX(0);
+          transform-origin: left center;
+          animation: underline 1.2s ease-out 1.4s both;
+        }
+
+        .join-hero-letter {
+          display: inline-block;
+          padding: 0 0.06em 0.16em;
+          margin: 0 -0.06em -0.16em;
+          animation: join-letter-in 850ms var(--d, 0ms)
+            cubic-bezier(0.2, 0.8, 0.2, 1) both;
+          transition:
+            translate 500ms cubic-bezier(0.34, 1.56, 0.64, 1),
+            rotate 500ms cubic-bezier(0.34, 1.56, 0.64, 1),
+            color 250ms ease;
+        }
+
+        .join-hero-letter:hover {
+          translate: 0 -0.11em;
+          rotate: -5deg;
+          color: #80d8ff;
+        }
+
+        @keyframes join-letter-in {
+          from {
+            opacity: 0;
+            transform: translateY(0.45em) rotate(6deg);
+            filter: blur(8px);
+          }
+
+          to {
+            opacity: 1;
+            transform: translateY(0) rotate(0deg);
+            filter: blur(0);
+          }
+        }
+
         @media (prefers-reduced-motion: reduce) {
           .join-twinkle-star {
             animation: none !important;
             opacity: 0.7;
             transform: none;
+          }
+
+          .join-hero-letter {
+            animation: none !important;
+            transition: none !important;
+          }
+
+          .join-hero-letter:hover {
+            translate: none;
+            rotate: none;
           }
 
           *,
