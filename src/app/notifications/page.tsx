@@ -321,7 +321,7 @@ const signalNodes = [
     symbol: "◈",
     position: "left-[1%] top-[14%] text-left",
     chipSide: "left-2",
-    eyebrowColor: "text-violet-200/65",
+    eyebrowColor: "text-violet-200",
     symbolColor: "text-violet-300",
     motion: "signal-label-one",
     unit: ["club post", "club posts"],
@@ -333,7 +333,7 @@ const signalNodes = [
     symbol: "↗",
     position: "right-[0%] top-[43%] text-right",
     chipSide: "right-2",
-    eyebrowColor: "text-[#80D8FF]/65",
+    eyebrowColor: "text-[#80D8FF]",
     symbolColor: "text-[#80D8FF]",
     motion: "signal-label-two",
     unit: ["event", "events"],
@@ -345,7 +345,7 @@ const signalNodes = [
     symbol: "✦",
     position: "bottom-[10%] left-[10%] text-left",
     chipSide: "left-2",
-    eyebrowColor: "text-amber-200/65",
+    eyebrowColor: "text-amber-200",
     symbolColor: "text-amber-300",
     motion: "signal-label-three",
     unit: ["alert", "alerts"],
@@ -654,7 +654,7 @@ function CampusHero({
               </span>
             </h1>
 
-            <p className="hero-enter mt-8 max-w-xl text-sm leading-7 text-white/50 sm:text-base sm:leading-8">
+            <p className="hero-enter mt-8 max-w-xl text-sm leading-7 text-white/80 sm:text-base sm:leading-8 legible">
               New ideas are taking shape. New people are finding their
               circles. Discover the events, stories and moments moving life
               at IET.
@@ -665,7 +665,7 @@ function CampusHero({
                 <span ref={ctaRef} className="magnetic inline-flex">
                   <Link
                     href="/clubs"
-                    className="group relative z-20 inline-flex min-h-[56px] items-center justify-center gap-3 rounded-full border border-white/15 bg-white/[0.025] px-8 py-4 text-sm font-semibold text-white/75 transition-all duration-300 hover:-translate-y-1 hover:border-[#80D8FF]/50 hover:bg-[#80D8FF]/10 hover:!text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#80D8FF]"
+                    className="group relative z-20 inline-flex min-h-[56px] items-center justify-center gap-3 rounded-full border border-white/30 bg-[#050811]/75 px-8 py-4 text-sm font-semibold text-white shadow-[0_8px_30px_rgba(5,8,17,0.6)] backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-[#80D8FF]/70 hover:bg-[#0B2538]/90 hover:!text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#80D8FF]"
                   >
                     <span>Find your community</span>
                     <span className="text-[#80D8FF] transition-transform duration-300 group-hover:translate-x-1">
@@ -677,23 +677,23 @@ function CampusHero({
             </div>
 
             {/* Live numbers */}
-            <div className="hero-enter mt-12 flex flex-wrap items-center gap-6 sm:gap-8">
+            <div className="hero-enter mt-12 flex w-fit flex-wrap items-center gap-6 rounded-2xl border border-white/15 bg-[#050811]/65 px-6 py-4 backdrop-blur-md sm:gap-8">
               <div className="flex items-center gap-3">
                 <span className="text-3xl font-semibold tabular-nums text-white">
                   {loading ? "—" : updatesCount}
                 </span>
-                <span className="max-w-[70px] text-[9px] font-semibold uppercase leading-4 tracking-[0.17em] text-white/35">
+                <span className="max-w-[84px] text-[10px] font-semibold uppercase leading-4 tracking-[0.17em] text-white/85">
                   Campus updates
                 </span>
               </div>
 
-              <span className="h-9 w-px bg-white/10" />
+              <span className="h-9 w-px bg-white/25" />
 
               <div className="flex items-center gap-3">
                 <span className="text-3xl font-semibold tabular-nums text-amber-300">
                   {loading ? "—" : importantCount}
                 </span>
-                <span className="max-w-[70px] text-[9px] font-semibold uppercase leading-4 tracking-[0.17em] text-white/35">
+                <span className="max-w-[84px] text-[10px] font-semibold uppercase leading-4 tracking-[0.17em] text-white/85">
                   Priority alerts
                 </span>
               </div>
@@ -789,17 +789,17 @@ function CampusHero({
                     className={`signal-label ${node.motion} parallax group/node absolute -m-2 cursor-pointer rounded-xl p-2 outline-none focus-visible:ring-2 focus-visible:ring-[#80D8FF]/60 ${node.position}`}
                   >
                     <span
-                      className={`block text-[8px] font-bold uppercase tracking-[0.25em] ${node.eyebrowColor}`}
+                      className={`legible block text-[9px] font-bold uppercase tracking-[0.25em] ${node.eyebrowColor}`}
                     >
                       {node.eyebrow}
                     </span>
-                    <span className="mt-1 block text-sm font-semibold text-white/85 transition-colors duration-300 group-hover/node:text-white sm:text-base">
+                    <span className="legible mt-1 block text-sm font-semibold text-white transition-colors duration-300 group-hover/node:text-white sm:text-base">
                       {node.title}{" "}
                       <span className={node.symbolColor}>{node.symbol}</span>
                     </span>
 
                     <span
-                      className={`pointer-events-none absolute top-full whitespace-nowrap text-[9px] font-semibold uppercase tracking-[0.16em] text-white/45 opacity-0 transition-opacity duration-300 group-hover/node:opacity-100 group-focus-visible/node:opacity-100 ${node.chipSide}`}
+                      className={`pointer-events-none absolute top-full legible whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.16em] text-white/90 opacity-0 transition-opacity duration-300 group-hover/node:opacity-100 group-focus-visible/node:opacity-100 ${node.chipSide}`}
                     >
                       {loading
                         ? "Loading…"
@@ -832,21 +832,14 @@ function CampusHero({
 
             <p
               aria-live="polite"
-              className="pointer-events-none absolute inset-x-0 bottom-0 text-center text-[9px] font-semibold uppercase tracking-[0.22em] text-white/30"
+              className="pointer-events-none legible absolute inset-x-0 bottom-0 text-center text-[10px] font-semibold uppercase tracking-[0.22em] text-white/80"
             >
               {hint}
             </p>
           </div>
         </div>
 
-        {/* Hero footer */}
-        <div className="relative mt-7 flex items-center justify-between border-t border-white/[0.08] pt-5 text-[9px] font-semibold uppercase tracking-[0.22em] text-white/30">
-          <span>
-            <span className="mr-3 text-[#80D8FF]">01</span>
-            The campus bulletin
-          </span>
-          <span>IET · Udaipur</span>
-        </div>
+
 
         {/* Sparkle trail and click bursts */}
         {sparks.map((spark) => (
@@ -888,6 +881,13 @@ function CampusHero({
             opacity: 1;
             transform: translateY(0);
           }
+        }
+
+        /* Keeps small labels readable over the bright starfield */
+        .legible {
+          text-shadow:
+            0 1px 2px rgba(5, 8, 17, 0.95),
+            0 2px 16px rgba(5, 8, 17, 0.9);
         }
 
         /* Cursor depth: every .parallax element moves by --depth px */
@@ -1027,7 +1027,9 @@ function CampusHero({
         .signal-label {
           z-index: 5;
           animation: label-float 6s ease-in-out infinite;
-          text-shadow: 0 2px 20px rgba(5, 8, 17, 0.9);
+          text-shadow:
+            0 1px 3px rgba(5, 8, 17, 0.95),
+            0 2px 20px rgba(5, 8, 17, 0.9);
         }
 
         .signal-label:hover,
@@ -1389,8 +1391,8 @@ export default function NotificationsPage() {
         />
 
         {/* TICKER */}
-        <div className="relative mt-8 overflow-hidden border-y border-white/[0.07] py-4">
-          <div className="flex w-max animate-[ticker_32s_linear_infinite] items-center gap-8 whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.24em] text-white/30">
+        <div className="relative mt-8 overflow-hidden  !bg-transparent py-4 backdrop-blur-none">
+          <div className="flex w-max animate-[ticker_28s_linear_infinite] items-center gap-8 whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.24em] text-white/90">
             {Array.from({ length: 2 }).map((_, index) => (
               <span key={index} className="flex items-center gap-8">
                 <span>Ideas become experiences</span>
@@ -1418,7 +1420,7 @@ export default function NotificationsPage() {
                 The latest buzz<span className="text-[#80D8FF]">.</span>
               </h2>
 
-              <p className="mt-3 text-sm text-white/40">
+              <p className="legible mt-3 text-sm text-white/80">
                 {loading
                   ? "Gathering the latest campus updates..."
                   : `${matchingAnnouncements.length} ${
@@ -1433,7 +1435,7 @@ export default function NotificationsPage() {
               type="button"
               onClick={() => void loadAnnouncements()}
               disabled={loading}
-              className="group inline-flex w-fit items-center gap-3 rounded-full border border-white/10 bg-white/[0.035] px-5 py-3 text-xs font-semibold text-white/60 transition duration-300 hover:-translate-y-0.5 hover:border-[#80D8FF]/40 hover:bg-[#80D8FF]/[0.06] hover:text-[#80D8FF] disabled:cursor-wait disabled:opacity-40"
+              className="group inline-flex w-fit items-center gap-3 rounded-full border border-white/25 bg-[#0A1220]/85 px-5 py-3 text-xs font-semibold text-white/90 backdrop-blur-md transition duration-300 hover:-translate-y-0.5 hover:border-[#80D8FF]/60 hover:bg-[#0F2236] hover:text-[#80D8FF] disabled:cursor-wait disabled:opacity-60"
             >
               <span
                 className={`text-lg transition-transform duration-500 ${
@@ -1460,8 +1462,8 @@ export default function NotificationsPage() {
                   onClick={() => setActiveFilter(filter.value)}
                   className={`group relative inline-flex items-center gap-3 overflow-hidden rounded-full border px-5 py-3 text-xs font-semibold transition-all duration-300 hover:-translate-y-1 ${
                     active
-                      ? "border-[#80D8FF]/40 bg-[#80D8FF]/[0.12] text-[#80D8FF] shadow-[0_0_25px_rgba(128,216,255,0.08)]"
-                      : "border-white/[0.08] bg-white/[0.025] text-white/45 hover:border-white/20 hover:bg-white/[0.06] hover:text-white"
+                      ? "border-[#80D8FF]/60 bg-[#0E2A3E]/90 text-[#80D8FF] shadow-[0_0_25px_rgba(128,216,255,0.12)] backdrop-blur-md"
+                      : "border-white/20 bg-[#0A1220]/80 text-white/80 backdrop-blur-md hover:border-white/40 hover:bg-[#12203A] hover:text-white"
                   }`}
                 >
                   {active && (
@@ -1474,7 +1476,7 @@ export default function NotificationsPage() {
 
                   <span className="relative">{filter.label}</span>
 
-                  <span className="relative text-[10px] tabular-nums opacity-50">
+                  <span className="relative text-[10px] tabular-nums opacity-80">
                     {loading ? "—" : count}
                   </span>
                 </button>
@@ -1483,7 +1485,7 @@ export default function NotificationsPage() {
           </div>
 
           {/* SEARCH */}
-          <div className="mt-4 flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-[#0A1220]/80 px-5 transition duration-300 focus-within:border-[#80D8FF]/40 focus-within:shadow-[0_0_30px_rgba(128,216,255,0.06)]">
+          <div className="mt-4 flex items-center gap-3 rounded-2xl border border-white/20 bg-[#0A1220]/90 px-5 backdrop-blur-md transition duration-300 focus-within:border-[#80D8FF]/40 focus-within:shadow-[0_0_30px_rgba(128,216,255,0.06)]">
             <span className="text-xl text-[#80D8FF]">⌕</span>
 
             <input
@@ -1492,7 +1494,7 @@ export default function NotificationsPage() {
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder="Find something... events, clubs, announcements"
               aria-label="Search announcements"
-              className="min-w-0 flex-1 bg-transparent py-4 text-sm text-white outline-none placeholder:text-white/25"
+              className="min-w-0 flex-1 bg-transparent py-4 text-sm text-white !outline-none !ring-0 focus:!outline-none focus-visible:!outline-none focus:!ring-0 placeholder:text-white/55"
             />
 
             {searchQuery && (
@@ -1636,13 +1638,13 @@ export default function NotificationsPage() {
               )}
 
               <div className="flex items-center gap-4 pt-4">
-                <span className="text-[10px] font-bold uppercase tracking-[0.25em] text-white/35">
+                <span className="legible text-[10px] font-bold uppercase tracking-[0.25em] text-white/75">
                   {featuredAnnouncement ? "More from campus" : "Campus feed"}
                 </span>
 
-                <span className="h-px flex-1 bg-white/[0.08]" />
+                <span className="h-px flex-1 bg-white/20" />
 
-                <span className="text-[10px] tabular-nums text-white/25">
+                <span className="legible text-[10px] tabular-nums text-white/60">
                   {feedAnnouncements.length.toString().padStart(2, "0")} POSTS
                 </span>
               </div>

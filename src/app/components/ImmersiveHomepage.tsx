@@ -8,11 +8,51 @@ import { clubs } from "@/lib/clubs";
 
 const islandThemes = [
   { glow: "#80D8FF", font: "font-mono" },
-  { glow: "#FFB86B", font: "font-sans font-black italic" },
+  {
+    glow: "#FFB86B",
+    font: "font-[family-name:var(--font-manrope)] font-extrabold italic",
+  },
   { glow: "#FF8EAA", font: "font-serif italic" },
-  { glow: "#C5A3FF", font: "font-serif" },
-  { glow: "#8DE4B0", font: "font-[family-name:var(--font-display)]" },
+  {
+    glow: "#C5A3FF",
+    font: "font-[family-name:var(--font-manrope)] font-medium",
+  },
+  {
+    glow: "#8DE4B0",
+    font: "font-[family-name:var(--font-geist-sans)] font-semibold",
+  },
 ];
+
+const clubStories: Record<
+  string,
+  { description: string; highlight: string }
+> = {
+  technical: {
+    description:
+      "Curiosity is where every breakthrough begins. From coding and robotics to AI and emerging technologies, this is where ideas take shape, experiments become projects, and creators turn imagination into reality.",
+    highlight: "BUILD  ·  EXPLORE  ·  INNOVATE",
+  },
+  sports: {
+    description:
+      "Every challenge is an opportunity to go further. Compete, collaborate and discover what you're capable of through the spirit of sportsmanship, teamwork and the determination to never stop improving.",
+    highlight: "COMPETE  ·  CONNECT  ·  CONQUER",
+  },
+  media: {
+    description:
+      "See the world from a different perspective. From photography and filmmaking to design and digital storytelling, bring your creative vision to life and turn ordinary moments into unforgettable experiences.",
+    highlight: "CAPTURE  ·  CREATE  ·  COMMUNICATE",
+  },
+  literature: {
+    description:
+      "Ideas have the power to travel beyond boundaries. Explore the world of poetry, stories, debates and expression, where imagination has no limits and every voice has a story worth sharing.",
+    highlight: "READ  ·  REFLECT  ·  EXPRESS",
+  },
+  cultural: {
+    description:
+      "Celebrate the colours, traditions and creativity that bring us together. From music and dance to festivals and performances, experience a space where individuality shines and every celebration becomes a memory.",
+    highlight: "CELEBRATE  ·  PERFORM  ·  UNITE",
+  },
+};
 
 const journeyClubs = clubs.map((club, index) => ({
   ...club,
@@ -36,7 +76,6 @@ export default function ImmersiveHomepage() {
 
       const bounds = track.getBoundingClientRect();
 
-      // Keep the opening constellation tied to the scroll before the chapter track.
       if (bounds.top > 0) {
         const preludeProgress = Math.max(
           -1,
@@ -58,7 +97,6 @@ export default function ImmersiveHomepage() {
         Math.max(0, -bounds.top / scrollDistance),
       );
 
-      // There are five chapter intervals plus a small final exit lane.
       const progress = normalized * journeyClubs.length;
       sceneProgress.current = progress;
 
@@ -80,8 +118,6 @@ export default function ImmersiveHomepage() {
 
       const bounds = track.getBoundingClientRect();
 
-      // Only snap while the sticky club journey is in view. This avoids pulling
-      // the visitor backwards after they have reached the About section.
       if (bounds.top > 1 || bounds.bottom < window.innerHeight - 8) return;
 
       const scrollDistance = Math.max(
@@ -93,8 +129,6 @@ export default function ImmersiveHomepage() {
         Math.max(0, -bounds.top / scrollDistance),
       );
 
-      // Settle on a chapter anchor instead of leaving an island midway along
-      // its path when the user pauses scrolling between chapters.
       const chapterAnchor = Math.round(normalized * journeyClubs.length);
       const documentTop = window.scrollY + bounds.top;
       const targetY =
@@ -106,7 +140,6 @@ export default function ImmersiveHomepage() {
       snapTarget = targetY;
       window.scrollTo({ top: targetY, behavior: "smooth" });
 
-      // Failsafe for browsers that do not report the final smooth-scroll frame.
       if (snapReleaseTimer !== undefined) {
         window.clearTimeout(snapReleaseTimer);
       }
@@ -120,8 +153,6 @@ export default function ImmersiveHomepage() {
     const handleScroll = () => {
       updateProgress();
 
-      // While the browser is animating toward a chapter anchor, don't schedule
-      // another snap. Let the smooth-scroll animation finish first.
       if (snapTarget !== null) {
         if (Math.abs(window.scrollY - snapTarget) < 4) {
           snapTarget = null;
@@ -136,8 +167,6 @@ export default function ImmersiveHomepage() {
       if (snapTimer !== undefined) {
         window.clearTimeout(snapTimer);
       }
-      // A short idle delay lets normal trackpad/wheel gestures finish before
-      // settling on the nearest chapter.
       snapTimer = window.setTimeout(snapToNearestChapter, 220);
     };
 
@@ -166,7 +195,6 @@ export default function ImmersiveHomepage() {
             aria-hidden="true"
             className="pointer-events-none sticky top-0 z-0 -mb-[100svh] h-svh"
           >
-            {/* Existing interactive Three.js scene */}
             <HeroScene progressRef={sceneProgress} />
           </div>
 
@@ -183,7 +211,7 @@ export default function ImmersiveHomepage() {
 
               <h1
                 id="hero-heading"
-                className="max-w-sm text-3xl font-medium leading-tight tracking-[-0.05em] sm:text-4xl lg:text-5xl"
+                className="max-w-sm font-[family-name:var(--font-manrope)] text-3xl font-semibold leading-tight tracking-[-0.05em] sm:text-4xl lg:text-5xl"
               >
                 Five worlds.
                 <br />
@@ -213,13 +241,18 @@ export default function ImmersiveHomepage() {
               <div className="mx-auto w-full max-w-7xl">
                 <div
                   aria-live="polite"
-                  className="relative max-w-md"
-                  style={{ minHeight: "15rem" }}
+                  className="relative max-w-lg"
+                  style={{ minHeight: "25rem" }}
                 >
                   {journeyClubs.map((club, index) => {
-                    const isActive = activeIndex === index && !(
-                      isEndingJourney && index === journeyClubs.length - 1
-                    );
+                    const isActive =
+                      activeIndex === index &&
+                      !(
+                        isEndingJourney &&
+                        index === journeyClubs.length - 1
+                      );
+
+                    const story = clubStories[club.slug];
 
                     return (
                       <div
@@ -231,30 +264,107 @@ export default function ImmersiveHomepage() {
                             : "pointer-events-none translate-y-5 scale-[0.985] opacity-0 blur-[2px]"
                         }`}
                       >
+                        {/* Chapter number */}
                         <p
-                          className="mb-4 text-xs font-medium uppercase tracking-[0.24em]"
-                          style={{ color: club.glow }}
+                          className="mb-4 text-[11px] font-semibold uppercase tracking-[0.3em] transition-all duration-700"
+                          style={{
+                            color: club.glow,
+                            opacity: isActive ? 1 : 0,
+                            transform: isActive
+                              ? "translateY(0)"
+                              : "translateY(10px)",
+                            transitionDelay: isActive ? "80ms" : "0ms",
+                          }}
                         >
                           {club.number} / 05
                         </p>
 
+                        {/* Club title */}
                         <h2
-                          className={`${club.font} text-4xl font-medium leading-tight tracking-[-0.05em] sm:text-5xl lg:text-6xl`}
-                          style={{ color: club.glow }}
+                          className={`${club.font} text-4xl font-medium leading-tight tracking-[-0.055em] transition-all duration-700 sm:text-5xl lg:text-6xl`}
+                          style={{
+                            color: club.glow,
+                            textShadow: `0 0 35px ${club.glow}35`,
+                            opacity: isActive ? 1 : 0,
+                            transform: isActive
+                              ? "translateY(0)"
+                              : "translateY(16px)",
+                            transitionDelay: isActive ? "140ms" : "0ms",
+                          }}
                         >
                           {club.name}
                         </h2>
 
-                        <p className="mt-4 text-base text-white/75 sm:text-lg">
+                        {/* Tagline */}
+                        <p
+                          className="mt-4 font-[family-name:var(--font-manrope)] text-base font-semibold tracking-[-0.02em] text-white/90 transition-all duration-700 sm:text-xl"
+                          style={{
+                            opacity: isActive ? 1 : 0,
+                            transform: isActive
+                              ? "translateY(0)"
+                              : "translateY(15px)",
+                            transitionDelay: isActive ? "220ms" : "0ms",
+                          }}
+                        >
                           {club.tagline}
                         </p>
 
+                        {/* Club description */}
+                        <p
+                          className="mt-4 max-w-md text-sm leading-[1.85] text-[#C1CAD8] transition-all duration-700 sm:text-[15px]"
+                          style={{
+                            opacity: isActive ? 1 : 0,
+                            transform: isActive
+                              ? "translateY(0)"
+                              : "translateY(16px)",
+                            transitionDelay: isActive ? "320ms" : "0ms",
+                          }}
+                        >
+                          {story?.description}
+                        </p>
+
+                        {/* Accent highlight */}
+                        <div
+                          className="mt-6 flex flex-col gap-3 transition-all duration-700"
+                          style={{
+                            opacity: isActive ? 1 : 0,
+                            transform: isActive
+                              ? "translateY(0)"
+                              : "translateY(14px)",
+                            transitionDelay: isActive ? "420ms" : "0ms",
+                          }}
+                        >
+                          <div
+                            className="h-px w-12 origin-left transition-transform duration-700"
+                            style={{
+                              backgroundColor: club.glow,
+                              boxShadow: `0 0 12px ${club.glow}90`,
+                              transform: isActive ? "scaleX(1)" : "scaleX(0)",
+                            }}
+                          />
+
+                          <p
+                            className="text-[9px] font-semibold uppercase tracking-[0.22em] sm:text-[10px]"
+                            style={{ color: club.glow }}
+                          >
+                            {story?.highlight}
+                          </p>
+                        </div>
+
+                        {/* View club */}
                         <Link
                           href={`/clubs/${club.slug}`}
                           tabIndex={isActive ? 0 : -1}
-                          className="mt-8 inline-flex items-center gap-3 border-b border-white/35 pb-2 text-sm font-medium text-white transition-colors hover:border-white"
+                          className="mt-7 inline-flex items-center gap-3 border-b border-white/35 pb-2 text-sm font-medium text-white transition-all duration-700 hover:border-white hover:gap-5"
+                          style={{
+                            opacity: isActive ? 1 : 0,
+                            transform: isActive
+                              ? "translateY(0)"
+                              : "translateY(14px)",
+                            transitionDelay: isActive ? "500ms" : "0ms",
+                          }}
                         >
-                          View club{" "}
+                          View club
                           <span aria-hidden="true">↗</span>
                         </Link>
                       </div>
@@ -272,7 +382,6 @@ export default function ImmersiveHomepage() {
           aria-labelledby="about-title"
           className="relative z-10 isolate scroll-mt-16 overflow-hidden border-t border-white/10 bg-transparent px-5 py-24 sm:px-8 sm:py-32 lg:px-12"
         >
-          {/* Subtle background blur */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 z-0 bg-[#050811]/10 backdrop-blur-[3px]"
@@ -286,7 +395,7 @@ export default function ImmersiveHomepage() {
 
               <h2
                 id="about-title"
-                className="mt-5 max-w-lg text-3xl font-medium leading-tight tracking-[-0.05em] sm:text-4xl lg:text-6xl"
+                className="mt-5 max-w-lg font-[family-name:var(--font-manrope)] text-3xl font-semibold leading-tight tracking-[-0.05em] sm:text-4xl lg:text-6xl"
               >
                 A place to find what moves you.
               </h2>
@@ -314,7 +423,7 @@ export default function ImmersiveHomepage() {
               Your story starts here
             </p>
 
-            <h2 className="mx-auto mt-5 max-w-3xl text-3xl font-medium leading-tight tracking-[-0.05em] sm:text-5xl lg:text-6xl">
+            <h2 className="mx-auto mt-5 max-w-3xl font-[family-name:var(--font-manrope)] text-3xl font-semibold leading-tight tracking-[-0.05em] sm:text-5xl lg:text-6xl">
               There is a place for your passion.
             </h2>
 

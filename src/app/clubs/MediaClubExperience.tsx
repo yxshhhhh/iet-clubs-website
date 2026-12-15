@@ -436,6 +436,7 @@ export default function MediaClubExperience({
                   <Reveal>
                     <PersonProfile
                       role="Faculty Mentor"
+                      icon="lens"
                       name={profile?.mentor_name ?? null}
                       designation={profile?.mentor_designation ?? null}
                       bio={profile?.mentor_bio ?? null}
@@ -448,6 +449,7 @@ export default function MediaClubExperience({
                   <Reveal delay={120}>
                     <PersonProfile
                       role="Club Secretary"
+                      icon="mic"
                       name={profile?.secretary_name ?? null}
                       designation={profile?.secretary_designation ?? null}
                       bio={profile?.secretary_bio ?? null}
@@ -596,9 +598,11 @@ export default function MediaClubExperience({
           <div aria-hidden="true" className="mc-spotlight" />
 
           <Reveal>
-            <p className="relative text-sm uppercase tracking-[0.25em] text-[var(--ac)]">
-              The end credits
-            </p>
+            <div className="relative flex items-center justify-center gap-4 sm:gap-6">
+              <span aria-hidden="true" className="mc-perf-pink h-2 w-10 sm:w-28" />
+              <h2 className="mc-cr-kicker">The end credits</h2>
+              <span aria-hidden="true" className="mc-perf-pink h-2 w-10 sm:w-28" />
+            </div>
           </Reveal>
 
           <Credits
@@ -1007,19 +1011,44 @@ function PhotoViewer({
 /*  Profile, event and heading components                                     */
 /* -------------------------------------------------------------------------- */
 
+function WaveText({ text }: { text: string }) {
+  return (
+    <>
+      {[...text].map((char, i) =>
+        char === " " ? (
+          " "
+        ) : (
+          <span
+            key={i}
+            aria-hidden="true"
+            className="mc-wave-l"
+            style={{ ["--i"]: i } as Vars}
+          >
+            {char}
+          </span>
+        )
+      )}
+    </>
+  );
+}
+
 function PersonProfile({
   role,
   name,
   designation,
   bio,
   photoUrl,
+  icon,
 }: {
   role: string;
   name: string | null;
   designation: string | null;
   bio: string | null;
   photoUrl: string | null;
+  icon: IconName;
 }) {
+  const [snap, setSnap] = useState(0);
+
   const initials = (name || role)
     .split(" ")
     .filter(Boolean)
@@ -1030,38 +1059,76 @@ function PersonProfile({
   return (
     <Tilt max={9} className="h-full rounded-2xl">
       <article className="mc-card mc-pass relative h-full overflow-hidden rounded-2xl p-6 pt-14 sm:p-8 sm:pt-16">
+        <span aria-hidden="true" className="mc-lanyard" />
         <span
           aria-hidden="true"
           className="absolute left-1/2 top-4 h-3 w-16 -translate-x-1/2 rounded-full bg-[var(--mc-line)]"
         />
         <span
           aria-hidden="true"
-          className="mc-grad-bg absolute right-5 top-5 rounded-full px-3 py-1 text-[10px] font-semibold tracking-[0.2em] text-white"
+          className="mc-press-badge mc-grad-bg absolute right-5 top-5 rounded-full px-3 py-1 text-[10px] font-semibold tracking-[0.2em] text-white"
         >
           PRESS
         </span>
 
-        {photoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={photoUrl}
-            alt={name || role}
-            className="mb-6 h-40 w-40 rounded-xl object-cover ring-2 ring-[var(--l)] ring-offset-2 ring-offset-[var(--mc-card)]"
-          />
-        ) : (
-          <div
-            aria-hidden="true"
-            className="mc-grad-bg mb-6 flex h-40 w-40 items-center justify-center rounded-xl text-5xl font-semibold text-white"
-          >
-            {initials}
-          </div>
-        )}
+        {/* Photo: shown in full (never cropped). Tap it to take a snap! */}
+        <button
+          type="button"
+          onClick={() => setSnap((value) => value + 1)}
+          aria-label={`Take a snap of ${name || role}`}
+          className="mc-photo mb-7"
+        >
+          <span className="mc-photo-frame">
+            {photoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={photoUrl}
+                alt={name || role}
+                className="mc-photo-img"
+              />
+            ) : (
+              <span aria-hidden="true" className="mc-photo-initials">
+                {initials}
+              </span>
+            )}
 
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--ac)]">
+            {snap > 0 && (
+              <span key={snap} aria-hidden="true" className="mc-shutter" />
+            )}
+          </span>
+
+          <span aria-hidden="true" className="mc-sticker">
+            <Icon name={icon} className="h-6 w-6" />
+          </span>
+
+          {snap > 0 && (
+            <span key={`burst-${snap}`} aria-hidden="true" className="mc-snap-burst">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <span
+                  key={i}
+                  className="mc-spark"
+                  style={{ ["--a"]: `${i * 45}deg` } as Vars}
+                >
+                  ✦
+                </span>
+              ))}
+            </span>
+          )}
+
+          <span className="mc-photo-hint">
+            {snap === 0 ? "Tap the photo for a snap" : `Snap! ×${snap}`}
+          </span>
+        </button>
+
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--pk-t)]">
           {role}
         </p>
 
-        {name && <h3 className="mt-3 text-xl font-semibold">{name}</h3>}
+        {name && (
+          <h3 aria-label={name} className="mt-3 text-2xl font-semibold">
+            <WaveText text={name} />
+          </h3>
+        )}
 
         {designation && (
           <p className="mt-1 text-sm text-[var(--mc-muted)]">{designation}</p>
@@ -1243,6 +1310,8 @@ function Credits({
   secretary: string | null;
   secretaryRole: string | null;
 }) {
+  const [run, setRun] = useState(0);
+
   const groups: { label: string; name: string; note?: string | null }[] = [];
   if (mentor) groups.push({ label: "Guided by", name: mentor, note: mentorRole });
   if (secretary)
@@ -1250,32 +1319,54 @@ function Credits({
   groups.push({ label: "Photography · Video · Edit", name: "The whole crew" });
   groups.push({ label: "Starring", name: "You" });
 
+  const twinkles = [
+    { x: "4%", y: "10%", d: "0s", c: "var(--pk)" },
+    { x: "92%", y: "18%", d: "-.8s", c: "var(--f)" },
+    { x: "10%", y: "52%", d: "-1.4s", c: "var(--l)" },
+    { x: "88%", y: "60%", d: "-.4s", c: "var(--pk2)" },
+    { x: "6%", y: "86%", d: "-2s", c: "var(--f)" },
+    { x: "94%", y: "88%", d: "-1.1s", c: "var(--pk)" },
+  ];
+
   return (
-    <div className="mc-credits relative mx-auto mt-8 max-w-xl" aria-label="Club credits">
-      <div className="mc-credits-roll">
-        <p className="mc-grad-text text-4xl font-semibold sm:text-5xl">
-          {clubName}
-        </p>
-        <p className="text-sm text-[var(--mc-muted)]">
-          A production of IET
-        </p>
+    <div className="relative mx-auto mt-10 max-w-3xl">
+      {twinkles.map((t, i) => (
+        <span
+          key={i}
+          aria-hidden="true"
+          className="mc-twinkle"
+          style={{ left: t.x, top: t.y, color: t.c, animationDelay: t.d }}
+        >
+          ✦
+        </span>
+      ))}
 
-        {groups.map((group) => (
-          <div key={group.label} className="mt-6">
-            <p className="text-xs uppercase tracking-[0.3em] text-[var(--ac)]">
-              {group.label}
-            </p>
-            <p className="mt-2 text-2xl font-semibold">{group.name}</p>
-            {group.note && (
-              <p className="mt-1 text-sm text-[var(--mc-muted)]">{group.note}</p>
-            )}
-          </div>
-        ))}
+      <div className="mc-credits" aria-label="Club credits">
+        <div key={run} className="mc-credits-roll">
+          <p className="mc-cr-title">{clubName}</p>
+          <p className="mc-cr-sub">A production of IET</p>
 
-        <p className="mt-8 text-sm text-[var(--mc-muted)]">
-          Lights. Camera. Your story next.
-        </p>
+          {groups.map((group, i) => (
+            <div key={group.label} className="mc-cr-group">
+              <p className="mc-cr-label" data-alt={i % 2}>
+                {group.label}
+              </p>
+              <p className="mc-cr-name">{group.name}</p>
+              {group.note && <p className="mc-cr-note">{group.note}</p>}
+            </div>
+          ))}
+
+          <p className="mc-cr-end">Lights. Camera. Your story next.</p>
+        </div>
       </div>
+
+      <button
+        type="button"
+        onClick={() => setRun((value) => value + 1)}
+        className="mc-btn mc-btn-outline mc-btn-sm mt-6"
+      >
+        ↻ Replay credits
+      </button>
     </div>
   );
 }
@@ -1946,11 +2037,12 @@ function Icon({
 /*  Styles (scoped with the mc- prefix)                                       */
 /* -------------------------------------------------------------------------- */
 
-const LIGHT_VARS = `--mc-bg:#faf6ff;--mc-surface:#f1e8ff;--mc-card:#ffffff;--mc-text:#1c0f33;--mc-muted:#5d4d7d;--mc-line:rgba(124,58,237,.2);--ac:#7C3AED;--blob:.16;`;
-const DARK_VARS = `--mc-bg:#0a0514;--mc-surface:#12091f;--mc-card:#170c2a;--mc-text:#f5eeff;--mc-muted:#bba9dc;--mc-line:rgba(167,139,250,.26);--ac:#A78BFA;--blob:.3;`;
+const LIGHT_VARS = `--mc-bg:#faf6ff;--mc-surface:#f1e8ff;--mc-card:#ffffff;--mc-text:#1c0f33;--mc-muted:#5d4d7d;--mc-line:rgba(124,58,237,.2);--ac:#7C3AED;--pk-t:color-mix(in srgb,#FF5C9A 74%,#2a0618);--blob:.16;`;
+const DARK_VARS = `--mc-bg:#0a0514;--mc-surface:#12091f;--mc-card:#170c2a;--mc-text:#f5eeff;--mc-muted:#bba9dc;--mc-line:rgba(167,139,250,.26);--ac:#A78BFA;--pk-t:#FF86B3;--blob:.3;`;
 
 const MEDIA_CSS = `
-.mc-root,.mc-portal{--v:#7C3AED;--l:#A78BFA;--f:#E879F9;}
+@import url("https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Playfair+Display:ital,wght@0,700;1,600&family=Space+Mono:wght@400;700&display=swap");
+.mc-root,.mc-portal{--v:#7C3AED;--l:#A78BFA;--f:#E879F9;--pk:#FF5C9A;--pk2:#F094AA;}
 .mc-root{${LIGHT_VARS}background:var(--mc-bg);color:var(--mc-text);}
 .mc-root[data-mc-theme="light"]{${LIGHT_VARS}}
 .mc-root[data-mc-theme="dark"]{${DARK_VARS}}
@@ -2093,9 +2185,74 @@ article:hover>.mc-play-badge{opacity:1;transform:none;}
 
 /* ---------- credits / closing ---------- */
 .mc-spotlight{position:absolute;left:50%;top:-30%;width:min(900px,120%);height:160%;pointer-events:none;background:conic-gradient(from 180deg at 50% 0%,transparent 160deg,color-mix(in srgb,var(--f) 22%,transparent) 180deg,transparent 200deg);animation:mc-sweep 7s ease-in-out infinite alternate;transform-origin:50% 0;}
-.mc-credits{height:340px;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent);}
-.mc-credits-roll{display:flex;flex-direction:column;align-items:center;gap:.6rem;animation:mc-credits 28s linear infinite;}
+.mc-credits{--cr-h:480px;height:var(--cr-h);overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 16%,#000 84%,transparent);mask-image:linear-gradient(transparent,#000 16%,#000 84%,transparent);}
+.mc-credits-roll{display:flex;flex-direction:column;align-items:center;gap:.9rem;padding-bottom:2rem;animation:mc-credits 42s linear infinite;}
 .mc-credits:hover .mc-credits-roll{animation-play-state:paused;}
+.mc-cr-kicker{font-family:"Bebas Neue",Impact,"Arial Narrow",sans-serif;font-weight:400;font-size:clamp(2.4rem,7vw,4.6rem);line-height:1;letter-spacing:.24em;padding-left:.24em;text-transform:uppercase;background-image:linear-gradient(90deg,var(--pk),var(--f),var(--v));-webkit-background-clip:text;background-clip:text;color:transparent;}
+.mc-perf-pink{background:repeating-linear-gradient(90deg,var(--pk) 0 10px,transparent 10px 18px);border-radius:2px;opacity:.9;}
+.mc-cr-title{font-family:"Bebas Neue",Impact,"Arial Narrow",sans-serif;font-size:clamp(3.8rem,12vw,7.5rem);line-height:.95;letter-spacing:.06em;text-transform:uppercase;background-image:linear-gradient(90deg,var(--pk),var(--f),var(--v));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 22px color-mix(in srgb,var(--pk) 40%,transparent));}
+.mc-cr-sub{font-family:"Space Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-size:clamp(.8rem,2vw,1rem);letter-spacing:.32em;text-transform:uppercase;color:var(--pk-t);}
+.mc-cr-group{margin-top:2.4rem;display:flex;flex-direction:column;align-items:center;gap:.5rem;}
+.mc-cr-label{font-family:"Space Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;font-size:clamp(.85rem,2vw,1.05rem);letter-spacing:.3em;text-transform:uppercase;color:var(--pk-t);}
+.mc-cr-label[data-alt="1"]{color:var(--ac);}
+.mc-cr-name{display:inline-block;font-family:"Playfair Display",Georgia,"Times New Roman",serif;font-style:italic;font-weight:600;font-size:clamp(2.1rem,6vw,3.6rem);line-height:1.1;color:var(--mc-text);cursor:default;transition:transform .3s cubic-bezier(.2,.9,.3,1.5),color .3s;}
+.mc-cr-name:hover{transform:scale(1.07) rotate(-1.5deg);color:var(--pk-t);text-decoration:underline wavy var(--pk);text-decoration-thickness:2px;text-underline-offset:8px;}
+.mc-cr-note{font-family:"Space Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-size:clamp(.85rem,2vw,1rem);color:var(--mc-muted);}
+.mc-cr-end{margin-top:3.5rem;font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:600;font-size:clamp(1.5rem,4.5vw,2.4rem);background-image:linear-gradient(90deg,var(--pk),var(--v));-webkit-background-clip:text;background-clip:text;color:transparent;}
+.mc-twinkle{position:absolute;font-size:1.6rem;line-height:1;pointer-events:none;animation:mc-twinkle 2.4s ease-in-out infinite;z-index:2;}
+
+/* ---------- people: press pass playfulness ---------- */
+.mc-photo {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+.mc-photo:focus-visible{outline:3px solid var(--f);outline-offset:6px;border-radius:18px;}
+.mc-photo-frame {
+  position: relative;
+  display: flex;
+  width: 100%;
+  max-width: 100%;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 18px;
+  padding: 8px;
+  background-image: linear-gradient(135deg,var(--v),var(--f),var(--pk));
+  box-shadow: 0 20px 44px -18px color-mix(in srgb,var(--v) 75%,transparent);
+  transform: rotate(-2deg);
+  transition: transform .45s cubic-bezier(.2,.9,.3,1.4),box-shadow .3s;
+}
+.mc-photo:hover .mc-photo-frame,.mc-photo:focus-visible .mc-photo-frame{transform:rotate(1.5deg) scale(1.04);box-shadow:0 28px 54px -16px color-mix(in srgb,var(--f) 80%,transparent);}
+.mc-photo:active .mc-photo-frame{transform:rotate(0deg) scale(.97);}
+.mc-photo-img {
+  display: block;
+  width: 100%;
+  height: clamp(18rem,34vw,24rem);
+  object-fit: contain;
+  border-radius: 11px;
+  background: var(--mc-card);
+}
+.mc-photo-initials{display:flex;align-items:center;justify-content:center;width:clamp(12rem,40vw,16rem);height:clamp(12rem,40vw,16rem);border-radius:11px;font-size:4.5rem;font-weight:700;color:#fff;background:color-mix(in srgb,#000 25%,transparent);}
+.mc-shutter{position:absolute;inset:0;border-radius:inherit;background:#fff;pointer-events:none;animation:mc-flash .5s ease-out forwards;}
+.mc-sticker{position:absolute;right:-12px;top:-12px;z-index:3;display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:999px;color:#fff;background-image:linear-gradient(135deg,var(--pk),var(--f));box-shadow:0 8px 20px -6px color-mix(in srgb,var(--pk) 80%,transparent);transform:rotate(12deg);transition:transform .6s cubic-bezier(.2,.9,.3,1.6);}
+.mc-photo:hover .mc-sticker,.mc-photo:focus-visible .mc-sticker{transform:rotate(372deg) scale(1.18);}
+.mc-photo-hint{display:block;margin-top:.7rem;font:500 12px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;color:var(--pk-t);transition:transform .3s;}
+.mc-photo:hover .mc-photo-hint{transform:translateX(4px);}
+.mc-snap-burst{position:absolute;left:50%;top:42%;width:0;height:0;pointer-events:none;z-index:6;}
+.mc-spark{position:absolute;left:0;top:0;font-size:1.5rem;line-height:1;color:var(--pk);animation:mc-spark .8s ease-out forwards;}
+.mc-spark:nth-child(3n+2){color:var(--f);}
+.mc-spark:nth-child(3n){color:var(--l);}
+.mc-lanyard{position:absolute;left:50%;top:-10px;width:34px;height:40px;border-radius:0 0 6px 6px;background-image:linear-gradient(180deg,var(--pk),var(--f));transform-origin:50% 0;transform:translateX(-50%);animation:mc-sway 4.5s ease-in-out infinite;opacity:.9;}
+.mc-pass:hover .mc-press-badge{animation:mc-wiggle .6s ease-in-out;}
+.mc-wave-l{display:inline-block;}
+.mc-pass:hover .mc-wave-l{animation:mc-wave .7s ease-in-out both;animation-delay:calc(var(--i) * 45ms);}
+
 .mc-pulse-ring{position:absolute;inset:-6px;border:2px solid var(--f);border-radius:999px;opacity:0;animation:mc-ring 2.2s ease-out infinite;pointer-events:none;}
 
 /* ---------- page background ---------- */
@@ -2136,7 +2293,12 @@ article:hover>.mc-play-badge{opacity:1;transform:none;}
 @keyframes mc-fade{from{opacity:0}to{opacity:1}}
 @keyframes mc-zoom{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
 @keyframes mc-deal{from{opacity:0;transform:translateY(-60px) scale(.85) rotate(-6deg)}to{opacity:1;transform:none}}
-@keyframes mc-credits{from{transform:translateY(340px)}to{transform:translateY(-100%)}}
+@keyframes mc-credits{from{transform:translateY(var(--cr-h,480px))}to{transform:translateY(-100%)}}
+@keyframes mc-twinkle{0%,100%{opacity:.15;transform:scale(.6) rotate(0deg)}50%{opacity:1;transform:scale(1.2) rotate(30deg)}}
+@keyframes mc-spark{from{opacity:1;transform:rotate(var(--a)) translateX(10px) scale(1)}to{opacity:0;transform:rotate(var(--a)) translateX(110px) scale(.3)}}
+@keyframes mc-sway{0%,100%{transform:translateX(-50%) rotate(-5deg)}50%{transform:translateX(-50%) rotate(5deg)}}
+@keyframes mc-wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-10deg) scale(1.1)}75%{transform:rotate(10deg) scale(1.1)}}
+@keyframes mc-wave{0%,100%{transform:translateY(0);color:inherit}40%{transform:translateY(-8px);color:var(--pk)}}
 
 /* ---------- accessibility ---------- */
 @media (prefers-reduced-motion: reduce){
