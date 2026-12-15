@@ -1,6 +1,5 @@
 
 "use client";
-
 import Link from "next/link";
 import {
   useRef,
@@ -62,7 +61,6 @@ function formatDate(value: string | null) {
   });
 }
 
-
 function formatTime(value: string | null) {
   if (!value) return "Time to be announced";
 
@@ -85,112 +83,6 @@ function formatTime(value: string | null) {
   const displayHour = hour % 12 || 12;
 
   return `${displayHour}:${String(minute).padStart(2, "0")} ${period}`;
-}
-
-
-/* Deterministic pseudo-random values keep stars stable during hydration. */
-
-function seededValue(seed: number) {
-  const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
-  const result = value - Math.floor(value);
-
-  return Math.round(result * 1_000_000) / 1_000_000;
-}
-
-
-const stars = Array.from({ length: 180 }, (_, index) => ({
-  id: index,
-  left: `${seededValue(index + 1) * 100}%`,
-  top: `${seededValue(index + 501) * 100}%`,
-  size:
-    seededValue(index + 1001) > 0.92
-      ? 3
-      : seededValue(index + 1501) > 0.65
-        ? 2
-        : 1,
-  duration: 5 + seededValue(index + 2001) * 8,
-  delay: seededValue(index + 2501) * -10,
-  distance: 8 + seededValue(index + 3001) * 17,
-}));
-
-/* Lightweight CSS-animated starfield. */
-function Starfield({
-  reduceMotion,
-}: {
-  reduceMotion: boolean | null;
-}) {
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
-    >
-      {stars.map((star) => (
-        <span
-          key={star.id}
-          className={`event-star absolute block rounded-full bg-[#DDF5FF] ${
-            reduceMotion ? "event-star-static" : ""
-          }`}
-          style={
-            {
-              left: star.left,
-              top: star.top,
-              width: star.size,
-              height: star.size,
-              boxShadow:
-                star.size === 3
-                  ? "0 0 10px 2px rgba(128,216,255,0.45)"
-                  : "0 0 5px rgba(128,216,255,0.35)",
-              "--star-distance": `${star.distance}px`,
-              "--star-duration": `${star.duration}s`,
-              "--star-delay": `${star.delay}s`,
-            } as CSSProperties
-          }
-        />
-      ))}
-
-      <motion.div
-        className="absolute left-[18%] top-[18%] h-1 w-1 rounded-full bg-white"
-        animate={
-          reduceMotion
-            ? undefined
-            : {
-                opacity: [0.2, 1, 0.2],
-                scale: [1, 2.5, 1],
-              }
-        }
-        transition={{ duration: 4, repeat: Infinity }}
-        style={{ boxShadow: "0 0 16px 4px rgba(128,216,255,0.45)" }}
-      />
-
-      <motion.div
-        className="absolute right-[22%] top-[42%] h-1 w-1 rounded-full bg-white"
-        animate={
-          reduceMotion
-            ? undefined
-            : {
-                opacity: [0.15, 0.9, 0.15],
-                scale: [1, 2, 1],
-              }
-        }
-        transition={{ duration: 5.5, repeat: Infinity, delay: 1.2 }}
-        style={{ boxShadow: "0 0 14px 4px rgba(197,163,255,0.5)" }}
-      />
-
-      <motion.div
-        className="absolute bottom-[16%] left-[68%] h-1 w-1 rounded-full bg-white"
-        animate={
-          reduceMotion
-            ? undefined
-            : {
-                opacity: [0.2, 1, 0.2],
-                scale: [1, 2.2, 1],
-              }
-        }
-        transition={{ duration: 6, repeat: Infinity, delay: 2 }}
-        style={{ boxShadow: "0 0 14px 4px rgba(255,142,170,0.4)" }}
-      />
-    </div>
-  );
 }
 
 /* Interactive headline letters. */
@@ -622,7 +514,7 @@ function EventTile({
             {event.category || "Campus event"}
           </span>
 
-          <span className="font-mono text-[10px] text-white/30">
+          <span className="font-mono text-[10px] text-white/55 [text-shadow:0_0_8px_rgba(128,216,255,0.2)]">
             {past
               ? "ARCHIVE"
               : `EVENT / ${String(index + 1).padStart(2, "0")}`}
@@ -630,7 +522,7 @@ function EventTile({
         </div>
 
         <div className="relative z-10 mt-auto pt-14">
-          <p className="mb-3 flex items-center gap-2 text-[10px] uppercase tracking-[0.17em] text-white/40">
+          <p className="mb-3 flex items-center gap-2 text-[10px] uppercase tracking-[0.17em] text-white/70 [text-shadow:0_0_10px_rgba(128,216,255,0.2)]">
             <motion.span
               className="h-1.5 w-1.5 rounded-full"
               style={{ backgroundColor: accent }}
@@ -655,12 +547,12 @@ function EventTile({
             {event.title}
           </h3>
 
-          <p className="mt-3 line-clamp-2 max-w-xl text-sm leading-6 text-white/45">
+          <p className="mt-3 line-clamp-2 max-w-xl text-sm leading-6 text-white/75 [text-shadow:0_0_12px_rgba(128,216,255,0.18)]">
             {event.description}
           </p>
 
           <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
-            <span className="text-xs text-white/40">
+            <span className="text-xs text-white/70 [text-shadow:0_0_8px_rgba(128,216,255,0.18)]">
               {event.location || "Location to be announced"}
             </span>
 
@@ -870,70 +762,8 @@ export default function EventsExperience({
   return (
     <main
       onPointerMove={handleBackgroundPointer}
-      className="relative isolate min-h-screen overflow-hidden bg-[#050811] pb-28 pt-28 text-white sm:pt-32"
+      className="relative isolate min-h-screen overflow-hidden bg-transparent pb-28 pt-28 text-white sm:pt-32"
     >
-      {/* Living cosmic background */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
-      >
-        <Starfield reduceMotion={reduceMotion} />
-
-        <motion.div
-          className="absolute -left-40 top-20 h-[500px] w-[500px] rounded-full bg-[#80D8FF]/[0.08] blur-[150px]"
-          animate={
-            reduceMotion
-              ? undefined
-              : {
-                  x: [0, 90, 20, 0],
-                  y: [0, 70, 120, 0],
-                  scale: [1, 1.2, 0.9, 1],
-                }
-          }
-          transition={{
-            duration: 24,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
-        />
-
-        <motion.div
-          className="absolute -right-40 top-[650px] h-[500px] w-[500px] rounded-full bg-[#C5A3FF]/[0.07] blur-[150px]"
-          animate={
-            reduceMotion
-              ? undefined
-              : {
-                  x: [0, -90, -30, 0],
-                  y: [0, 100, -40, 0],
-                  scale: [0.9, 1.2, 1, 0.9],
-                }
-          }
-          transition={{
-            duration: 28,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
-        />
-
-        <motion.div
-          className="absolute left-1/2 top-[1200px] h-[450px] w-[450px] -translate-x-1/2 rounded-full bg-[#FF8EAA]/[0.045] blur-[150px]"
-          animate={
-            reduceMotion
-              ? undefined
-              : {
-                  x: ["-50%", "calc(-50% + 90px)", "-50%"],
-                  y: [0, -80, 30, 0],
-                  scale: [1, 1.25, 0.9, 1],
-                }
-          }
-          transition={{
-            duration: 25,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
-        />
-      </div>
-
       {/* Cursor-reactive background glow */}
       {!reduceMotion && (
         <motion.div
@@ -993,7 +823,7 @@ export default function EventsExperience({
             </h1>
 
             <div className="mt-10 flex flex-col justify-between gap-8 sm:flex-row sm:items-end">
-              <p className="max-w-md text-sm leading-7 text-white/45 sm:text-base">
+              <p className="max-w-md text-sm leading-7 text-white/75 [text-shadow:0_0_12px_rgba(128,216,255,0.2)] sm:text-base">
                 Ideas become experiences. People become communities.
                 Discover what's happening across IET.
               </p>
@@ -1003,7 +833,7 @@ export default function EventsExperience({
                   <p className="font-display text-4xl text-[#80D8FF] transition-transform duration-300 group-hover/stat:-translate-y-1">
                     {String(upcomingEvents.length).padStart(2, "0")}
                   </p>
-                  <p className="mt-1 text-[9px] uppercase tracking-[0.2em] text-white/35">
+                  <p className="mt-1 text-[9px] uppercase tracking-[0.2em] text-white/65 [text-shadow:0_0_8px_rgba(128,216,255,0.2)]">
                     Upcoming
                   </p>
                 </div>
@@ -1014,7 +844,7 @@ export default function EventsExperience({
                   <p className="font-display text-4xl text-[#C5A3FF] transition-transform duration-300 group-hover/stat:-translate-y-1">
                     {String(pastEvents.length).padStart(2, "0")}
                   </p>
-                  <p className="mt-1 text-[9px] uppercase tracking-[0.2em] text-white/35">
+                  <p className="mt-1 text-[9px] uppercase tracking-[0.2em] text-white/65 [text-shadow:0_0_8px_rgba(128,216,255,0.2)]">
                     Completed
                   </p>
                 </div>
@@ -1026,7 +856,7 @@ export default function EventsExperience({
             ref={ctaAnchorRef}
             href="#upcoming"
             whileHover={reduceMotion ? undefined : { y: 5 }}
-            className="absolute bottom-5 right-0 hidden items-center gap-3 text-[9px] uppercase tracking-[0.2em] text-white/35 transition-colors hover:text-[#80D8FF] sm:flex"
+            className="absolute bottom-5 right-0 hidden items-center gap-3 text-[9px] uppercase tracking-[0.2em] text-white/65 [text-shadow:0_0_10px_rgba(128,216,255,0.2)] transition-colors hover:text-[#80D8FF] sm:flex"
           >
             <span
               ref={ctaRef}
@@ -1078,7 +908,7 @@ export default function EventsExperience({
               </h2>
             </div>
 
-            <p className="text-xs text-white/35">
+            <p className="text-xs text-white/70 [text-shadow:0_0_8px_rgba(128,216,255,0.2)]">
               {upcomingEvents.length} events to explore
             </p>
           </motion.div>
@@ -1088,7 +918,7 @@ export default function EventsExperience({
               <p className="font-display text-2xl text-white/75">
                 Something exciting is on its way.
               </p>
-              <p className="mt-3 text-sm text-white/40">
+              <p className="mt-3 text-sm text-white/70 [text-shadow:0_0_10px_rgba(128,216,255,0.2)]">
                 No upcoming events have been published yet. Check back soon.
               </p>
             </div>
@@ -1124,13 +954,13 @@ export default function EventsExperience({
               </h2>
             </div>
 
-            <p className="text-xs text-white/35">
+            <p className="text-xs text-white/70 [text-shadow:0_0_8px_rgba(197,163,255,0.2)]">
               {pastEvents.length} completed events
             </p>
           </motion.div>
 
           {pastEvents.length === 0 ? (
-            <p className="rounded-2xl border border-white/10 bg-white/[0.02] px-6 py-12 text-center text-sm text-white/40">
+            <p className="rounded-2xl border border-white/10 bg-white/[0.02] px-6 py-12 text-center text-sm text-white/70 [text-shadow:0_0_10px_rgba(197,163,255,0.2)]">
               Past event highlights will appear here.
             </p>
           ) : (
@@ -1155,10 +985,10 @@ export default function EventsExperience({
           transition={{ duration: 0.65 }}
           className="mt-24 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-8 sm:flex-row sm:items-center"
         >
-          <p className="text-xs text-white/35">
+          <p className="text-xs text-white/70 [text-shadow:0_0_10px_rgba(128,216,255,0.2)]">
             Every event is another story in the making.
           </p>
-          <p className="font-mono text-[10px] tracking-[0.2em] text-[#80D8FF]/60">
+          <p className="font-mono text-[10px] tracking-[0.2em] text-[#80D8FF]/85 [text-shadow:0_0_10px_rgba(128,216,255,0.3)]">
             IET · CAMPUS EXPERIENCES
           </p>
         </motion.div>
@@ -1170,57 +1000,6 @@ export default function EventsExperience({
             calc(var(--hero-px, 0) * var(--depth, 0) * 1px)
             calc(var(--hero-py, 0) * var(--depth, 0) * 1px);
           transition: translate 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
-        }
-
-        /* Stars animate using CSS instead of individual Motion animations. */
-        .event-star {
-          animation: event-star-drift var(--star-duration) var(--star-delay)
-            ease-in-out infinite;
-          will-change: transform, opacity;
-        }
-
-        .event-star-static {
-          opacity: 0.65;
-          animation: none;
-          will-change: auto;
-        }
-
-        @keyframes event-star-drift {
-          0% {
-            opacity: 0.18;
-            transform: translate3d(0, 0, 0) scale(0.8);
-          }
-          25% {
-            opacity: 0.9;
-            transform: translate3d(
-                var(--star-distance),
-                calc(var(--star-distance) * -1),
-                0
-              )
-              scale(1.4);
-          }
-          50% {
-            opacity: 0.35;
-            transform: translate3d(
-                calc(var(--star-distance) * -0.5),
-                calc(var(--star-distance) * 0.6),
-                0
-              )
-              scale(0.9);
-          }
-          75% {
-            opacity: 1;
-            transform: translate3d(
-                calc(var(--star-distance) * -0.2),
-                calc(var(--star-distance) * -0.3),
-                0
-              )
-              scale(1.2);
-          }
-          100% {
-            opacity: 0.18;
-            transform: translate3d(0, 0, 0) scale(0.8);
-          }
         }
 
         .event-hero-letter {
@@ -1391,10 +1170,6 @@ export default function EventsExperience({
 
           .event-spark {
             display: none !important;
-          }
-
-          .event-star {
-            animation: none !important;
           }
         }
       `}</style>

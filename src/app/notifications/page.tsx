@@ -607,16 +607,7 @@ function CampusHero({
         onClick={handleClick}
         className="relative min-h-[620px] pt-2 pb-10 sm:pt-3 sm:pb-14 lg:min-h-[680px] lg:pt-4 lg:pb-16"
       >
-        {/* Soft colour atmosphere */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -left-44 top-12 -z-10 h-[34rem] w-[34rem] rounded-full bg-[#1686B8]/[0.13] blur-[130px]"
-        />
 
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-36 top-0 -z-10 h-[30rem] w-[30rem] rounded-full bg-violet-500/[0.10] blur-[130px]"
-        />
 
         <div className="relative grid min-h-[520px] min-w-0 items-center gap-12 lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,0.8fr)]">
           {/* Left: typography and actions */}
@@ -712,11 +703,6 @@ function CampusHero({
           {/* Right: living signal composition */}
           <div className="signal-stage relative mx-auto flex h-[390px] w-full max-w-[520px] items-center justify-center sm:h-[470px] lg:h-[530px]">
             <div className="signal-tilt absolute inset-0 flex items-center justify-center">
-              {/* Large atmospheric glow */}
-              <div
-                className="signal-aura parallax absolute h-[290px] w-[290px] rounded-full bg-[#80D8FF]/[0.08] blur-[75px] sm:h-[370px] sm:w-[370px]"
-                style={depth(-10)}
-              />
 
               {/* Orbit paths */}
               <div
@@ -1245,8 +1231,7 @@ export default function NotificationsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const [cursor, setCursor] = useState({ x: 50, y: 20 });
-  const [cursorActive, setCursorActive] = useState(false);
+
   const [reducedMotion, setReducedMotion] = useState(false);
 
   const loadAnnouncements = useCallback(async () => {
@@ -1385,55 +1370,8 @@ export default function NotificationsPage() {
 
   return (
     <main
-      className="relative min-h-screen overflow-x-clip bg-[#050811] px-5 pb-28 pt-20 text-white sm:px-8 sm:pt-24 lg:px-12"
-      onPointerMove={(event) => {
-        if (event.pointerType !== "mouse" || reducedMotion) return;
-
-        setCursor({
-          x: (event.clientX / window.innerWidth) * 100,
-          y: (event.clientY / window.innerHeight) * 100,
-        });
-
-        setCursorActive(true);
-      }}
-      onPointerLeave={() => setCursorActive(false)}
+      className="relative min-h-screen overflow-x-clip bg-transparent px-5 pb-28 pt-20 text-white sm:px-8 sm:pt-24 lg:px-12"
     >
-      {/* FIXED BACKGROUND DOT FIELD */}
-      <div className="starfield" aria-hidden="true">
-        {Array.from({ length: 65 }, (_, index) => {
-          const size = 1.5 + (index % 4) * 0.7;
-          const driftDuration = 18 + (index % 9) * 4;
-          const twinkleDuration = 2.8 + (index % 7) * 0.65;
-
-          return (
-            <span
-              key={index}
-              className="star"
-              style={{
-                left: `${(index * 37 + 11) % 100}%`,
-                top: `${(index * 61 + 7) % 100}%`,
-                width: `${size}px`,
-                height: `${size}px`,
-                animationDelay: `${(index % 11) * -2.3}s, ${(index % 8) * -0.8}s`,
-                animationDuration: `${driftDuration}s, ${twinkleDuration}s`,
-              }}
-            />
-          );
-        })}
-      </div>
-
-      {/* Cursor atmosphere — no hero panel or rectangular spotlight */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-[2] transition-opacity duration-500"
-        style={{
-          opacity: cursorActive && !reducedMotion ? 1 : 0,
-          background: `radial-gradient(450px circle at ${cursor.x}% ${cursor.y}%, rgba(74,160,210,0.065), transparent 72%)`,
-        }}
-      />
-
-      {/* Ambient background */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[850px] bg-[radial-gradient(ellipse_at_50%_0%,rgba(42,111,160,0.19),transparent_65%)]" />
 
       <div className="pointer-events-none absolute -left-56 top-[50rem] z-0 h-[35rem] w-[35rem] rounded-full bg-violet-500/[0.07] blur-[130px]" />
 
@@ -1785,81 +1723,10 @@ export default function NotificationsPage() {
           animation: gradient-text 6s ease-in-out infinite alternate;
         }
 
-        /* Fixed dots: independent of page scrolling */
-        .starfield {
-          position: fixed;
-          inset: 0;
-          z-index: 1;
-          overflow: hidden;
-          pointer-events: none;
-        }
-
-        .star {
-          position: absolute;
-          display: block;
-          border-radius: 9999px;
-          background: rgba(205, 230, 255, 0.9);
-          box-shadow: 0 0 7px rgba(128, 216, 255, 0.65);
-          opacity: 0.25;
-          animation-name: star-drift, star-twinkle;
-          animation-timing-function: ease-in-out, ease-in-out;
-          animation-iteration-count: infinite, infinite;
-          animation-direction: alternate, alternate;
-          will-change: transform, opacity;
-        }
-
-        .star:nth-child(4n) {
-          background: #80d8ff;
-          box-shadow: 0 0 9px rgba(128, 216, 255, 0.8);
-        }
-
-        .star:nth-child(4n + 1) {
-          background: #c4b5fd;
-          box-shadow: 0 0 9px rgba(196, 181, 253, 0.7);
-        }
-
-        .star:nth-child(4n + 2) {
-          background: #a7f3d0;
-          box-shadow: 0 0 8px rgba(167, 243, 208, 0.7);
-        }
-
-        .star:nth-child(3n) {
-          animation-name: star-drift-reverse, star-twinkle;
-        }
-
-        @keyframes star-drift {
-          from {
-            transform: translate3d(-7px, 9px, 0);
-          }
-          to {
-            transform: translate3d(35px, -43px, 0);
-          }
-        }
-
-        @keyframes star-drift-reverse {
-          from {
-            transform: translate3d(8px, -7px, 0);
-          }
-          to {
-            transform: translate3d(-32px, 39px, 0);
-          }
-        }
-
-        @keyframes star-twinkle {
-          0%,
-          100% {
-            opacity: 0.18;
-          }
-          50% {
-            opacity: 0.7;
-          }
-        }
+        
 
         @media (prefers-reduced-motion: reduce) {
-          .star {
-            animation: none !important;
-            opacity: 0.4;
-          }
+          
         }
       `}</style>
     </main>

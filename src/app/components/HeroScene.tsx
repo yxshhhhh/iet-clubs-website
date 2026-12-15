@@ -1011,7 +1011,7 @@ function Scene({
       <directionalLight position={[4, 5, 4]} intensity={2.2} />
       <pointLight position={[-3, 2, 2]} intensity={1.5} color="#C7D8FF" />
       <pointLight position={[2, -2, 3]} intensity={1.1} color="#C5F0DE" />
-      <SpaceStars />
+      
       <ClubSculptures progressRef={progressRef} />
     </>
   );

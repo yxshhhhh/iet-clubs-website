@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Manrope, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Navbar from "./components/Navbar";
+import SpaceBackground from "./components/SpaceBackground";
 
 
 const bodyFont = Inter({
@@ -31,10 +32,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${bodyFont.variable} ${headingFont.variable} ${monoFont.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
-        <Navbar />
+      <body className="relative min-h-full flex flex-col">
+      <SpaceBackground />
+      <Navbar />
+      <div className="relative z-10 flex min-h-screen flex-col">
         {children}
-      </body>
+      </div>
+    </body>
     </html>
   );
 }
