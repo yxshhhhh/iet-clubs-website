@@ -7,6 +7,8 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import GalleryGrid, { type GalleryPhoto } from "@/app/gallery/GalleryGrid";
+import { EventFX, EventHero } from "./EventInteractive";
+import type { CSSProperties } from "react";
 
 type EventPageProps = {
   params: Promise<{
@@ -68,6 +70,47 @@ function formatTime(value: string | null) {
     minute: "2-digit",
     hour12: true,
   });
+}
+
+function hhmm(value: string | null) {
+  return value && /^\d{2}:\d{2}/.test(value) ? value.slice(0, 5) : null;
+}
+
+/* Google Calendar link. Floating local time, pinned to Asia/Kolkata.
+   No end time is stored, so timed events default to two hours. */
+function buildCalendarUrl(event: CampusEvent) {
+  if (!event.event_date) return null;
+
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const stamp = (d: Date) =>
+    `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+  const time = hhmm(event.event_time);
+
+  let dates: string;
+
+  if (time) {
+    const start = new Date(`${event.event_date}T${time}:00`);
+    if (Number.isNaN(start.getTime())) return null;
+    const end = new Date(start.getTime() + 2 * 3600000);
+    const clock = (d: Date) => `${pad(d.getHours())}${pad(d.getMinutes())}00`;
+    dates = `${stamp(start)}T${clock(start)}/${stamp(end)}T${clock(end)}`;
+  } else {
+    const start = new Date(`${event.event_date}T00:00:00`);
+    if (Number.isNaN(start.getTime())) return null;
+    const next = new Date(start.getTime() + 86400000);
+    dates = `${stamp(start)}/${stamp(next)}`;
+  }
+
+  const params = new URLSearchParams({
+    action: "TEMPLATE",
+    text: event.title,
+    dates,
+    details: event.description?.slice(0, 500) ?? "",
+    location: `${event.location || "IET"}, IET Udaipur`,
+    ctz: "Asia/Kolkata",
+  });
+
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
 
 export default async function EventPage({ params }: EventPageProps) {
@@ -139,6 +182,60 @@ export default async function EventPage({ params }: EventPageProps) {
     : isPastEvent
       ? "Completed"
       : "Cancelled";
+
+  const status: "upcoming" | "completed" | "cancelled" = isUpcoming
+    ? "upcoming"
+    : isPastEvent
+      ? "completed"
+      : "cancelled";
+
+  const dateObj = event.event_date
+    ? new Date(`${event.event_date}T00:00:00`)
+    : null;
+  const validDate = dateObj && !Number.isNaN(dateObj.getTime()) ? dateObj : null;
+  const day = validDate ? String(validDate.getDate()) : null;
+  const month = validDate
+    ? validDate.toLocaleDateString("en-IN", { month: "short" })
+    : null;
+  const weekday = validDate
+    ? validDate.toLocaleDateString("en-IN", { weekday: "short" })
+    : null;
+
+  const startsAt =
+    isUpcoming && validDate
+      ? `${event.event_date}T${hhmm(event.event_time) ?? "00:00"}:00+05:30`
+      : null;
+
+  const calendarUrl = isUpcoming ? buildCalendarUrl(event) : null;
+
+  const tagline = isUpcoming
+    ? "A new experience is waiting. Explore what's ahead."
+    : isPastEvent
+      ? "Every experience leaves a story. Take a look back."
+      : "This event has been cancelled.";
+
+  const ruleLines = (event.rules ?? "")
+    .split("\n")
+    .map((line) => line.replace(/^\s*(?:[-•*]|\d+[.)])\s*/, "").trim())
+    .filter(Boolean);
+
+  const tickerItems = [
+    event.category,
+    event.title,
+    formatDate(event.event_date),
+    formatTime(event.event_time),
+    event.location || "Venue to be announced",
+    registrationOpen ? "Registration open" : statusLabel,
+  ];
+  const tickerSymbols = ["✳", "✦", "◈", "✧", "↗", "✳"];
+  const tickerColors = ["#80D8FF", "#B69AFF", "#579BFF", "#80D8FF", "#B69AFF", "#579BFF"];
+
+  const details = [
+    { number: "01", label: "Date", value: formatDate(event.event_date), symbol: "◷", color: "#80D8FF" },
+    { number: "02", label: "Time", value: formatTime(event.event_time), symbol: "◴", color: "#579BFF" },
+    { number: "03", label: "Location", value: event.location || "Venue to be announced", symbol: "⌖", color: "#B69AFF" },
+    { number: "04", label: "Registration", value: registrationOpen ? "Open" : "Closed", symbol: "↗", color: registrationOpen ? "#80D8FF" : "#9AA4B2" },
+  ];
 
   return (
     <EventMotion>
@@ -366,6 +463,106 @@ export default async function EventPage({ params }: EventPageProps) {
             display: none;
           }
 
+          /* ---------- Redesign additions ---------- */
+          .ev-progress {
+            position: fixed; left: 0; top: 0; height: 3px; width: 100%; z-index: 60;
+            transform-origin: 0 50%; transform: scaleX(0); pointer-events: none;
+            background: linear-gradient(90deg, #80D8FF, #B69AFF);
+            box-shadow: 0 0 14px rgba(128, 216, 255, 0.7);
+          }
+          .ev-trail {
+            position: fixed; z-index: 70; pointer-events: none; font-size: 14px; line-height: 1;
+            text-shadow: 0 0 12px currentColor;
+            animation: evTrail 0.95s ease-out forwards;
+          }
+          @keyframes evTrail {
+            from { opacity: 0.9; transform: translate(-50%, -50%) scale(1); }
+            to { opacity: 0; transform: translate(calc(-50% + var(--tx)), calc(-50% + 50px)) rotate(160deg) scale(0.2); }
+          }
+          .ev-glass {
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(5, 8, 17, 0.66);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+          }
+          .ev-legible { text-shadow: 0 1px 2px rgba(5, 8, 17, 0.95), 0 2px 16px rgba(5, 8, 17, 0.9); }
+          .ev-enter { animation: evEnter 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+          @keyframes evEnter { from { opacity: 0; transform: translateY(18px); } }
+          .ev-float { animation: eventFloat 6s ease-in-out infinite; }
+          .ev-bob { animation: eventFloat 5s ease-in-out infinite; }
+          .ev-par {
+            translate: calc(var(--px, 0) * var(--d, 0) * 1px) calc(var(--py, 0) * var(--d, 0) * 1px);
+            transition: translate 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+          }
+          .ev-orbit-a { animation: evSpin 42s linear infinite; }
+          .ev-orbit-b { animation: evSpin 32s linear infinite reverse; }
+          @keyframes evSpin { to { transform: rotate(360deg); } }
+          .ev-ticker { animation: evTicker 34s linear infinite; }
+          .ev-ticker:hover { animation-play-state: paused; }
+          @keyframes evTicker { to { transform: translateX(-50%); } }
+          .ev-poster {
+            transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+            transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+            cursor: zoom-in;
+          }
+          .ev-poster:hover { transition: transform 80ms linear; }
+          .ev-glare {
+            background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, 0.22), transparent 45%);
+            opacity: 0; transition: opacity 0.3s;
+          }
+          .ev-poster:hover .ev-glare { opacity: 1; }
+          .ev-spark {
+            position: absolute; z-index: 30; pointer-events: none; line-height: 1;
+            text-shadow: 0 0 14px currentColor;
+            animation: evBurst 0.95s cubic-bezier(0.15, 0.8, 0.3, 1) forwards;
+          }
+          @keyframes evBurst {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3); }
+            15% { opacity: 1; }
+            100% { opacity: 0; transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) scale(1) rotate(var(--sp)); }
+          }
+
+          /* Headline letters */
+          .hero-letter {
+            display: inline-block;
+            padding: 0 0.06em 0.16em;
+            margin: 0 -0.06em -0.16em;
+            animation: evLetter 0.85s var(--d, 0ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+            transition: translate 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), rotate 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.25s ease;
+          }
+          .hero-letter:hover { translate: 0 -0.11em; rotate: -5deg; }
+          .hero-letter-plain { color: #ffffff; }
+          .hero-letter-plain:hover { color: #80D8FF; }
+          .hero-letter-gradient {
+            background-image: linear-gradient(90deg, #B69AFF 0%, #80D8FF 100%);
+            background-repeat: no-repeat;
+            background-size: calc(var(--gn, 1) * 100%) 100%;
+            background-position: calc(var(--gi, 0) / (var(--gn, 2) - 1) * 100%) 0;
+            -webkit-background-clip: text; background-clip: text;
+            color: transparent; -webkit-text-fill-color: transparent;
+          }
+          .hero-letter-dot { color: #80D8FF; text-shadow: 0 0 22px rgba(128, 216, 255, 0.45); }
+          @keyframes evLetter {
+            from { opacity: 0; transform: translateY(0.45em) rotate(6deg); filter: blur(8px); }
+          }
+
+          /* Detail cards: cursor tilt plus a spotlight that follows the pointer */
+          .event-info:hover {
+            transform: perspective(900px) translateY(-7px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+            transition: transform 0.15s ease-out, box-shadow 0.4s ease;
+          }
+          .event-info::before {
+            content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.3s;
+            background: radial-gradient(260px circle at var(--gx, 50%) var(--gy, 50%), rgba(128, 216, 255, 0.14), transparent 60%);
+          }
+          .event-info:hover::before { opacity: 1; }
+          .event-info:hover .event-info-icon { color: var(--c, #80D8FF); filter: drop-shadow(0 0 10px var(--c, #80D8FF)); }
+
+          @media (prefers-reduced-motion: reduce) {
+            .ev-poster, .event-info:hover { transform: none !important; }
+            .ev-ticker { animation: none !important; }
+          }
+
           @media (prefers-reduced-motion: reduce) {
             .event-world *,
             .event-world::before,
@@ -388,108 +585,68 @@ export default async function EventPage({ params }: EventPageProps) {
           }
         `}</style>
 
+        <EventFX />
+
         <div className="relative z-10">
-          {/* Opening scene */}
-          <section className="relative flex min-h-[64svh] flex-col px-5 pb-12 pt-24 sm:px-8 sm:pt-28 lg:px-12">
-            <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col">
-              <Link
-                href="/events"
-                data-reveal
-                className="event-reveal event-outline-link inline-flex w-fit items-center gap-3 rounded-full border px-5 py-2.5 text-xs uppercase tracking-[0.18em] text-white/65"
-              >
-                <span>←</span>
-                All events
-              </Link>
+          <EventHero
+            title={event.title}
+            category={event.category}
+            status={status}
+            statusLabel={statusLabel}
+            tagline={tagline}
+            posterUrl={event.poster_url}
+            registrationOpen={registrationOpen}
+            location={event.location}
+            day={day}
+            month={month}
+            weekday={weekday}
+            startsAt={startsAt}
+            calendarUrl={calendarUrl}
+          />
 
-              <div className="mt-16 max-w-5xl pb-8 sm:mt-20">
-                <div
-                  data-reveal
-                  className="event-reveal flex flex-wrap items-center gap-4"
-                >
-                  <span className="event-kicker text-xs font-medium uppercase tracking-[0.28em]">
-                    IET · {event.category}
-                  </span>
-
-                  <span className="h-px w-10 bg-white/30" />
-
-                  <span className="text-[10px] uppercase tracking-[0.2em] text-white/50">
-                    {statusLabel}
-                  </span>
-                </div>
-
-                <h1 className="event-title mt-7 max-w-5xl text-5xl font-medium leading-[1.04] tracking-[-0.055em] sm:text-6xl lg:text-8xl">
-                  {event.title}
-                  <span className="event-title-period">.</span>
-                </h1>
-
-                <p
-                  data-reveal
-                  className="event-reveal event-reveal-delay-2 mt-7 max-w-xl text-sm leading-8 text-white/60 sm:text-base"
-                >
-                  {isUpcoming
-                    ? "A new experience is waiting. Explore what's ahead."
-                    : isPastEvent
-                      ? "Every experience leaves a story. Take a look back."
-                      : "This event has been cancelled."}
-                </p>
-
-                <div
-                  data-reveal
-                  className="event-reveal event-reveal-delay-3 mt-10 flex items-center gap-4 text-[10px] uppercase tracking-[0.2em] text-white/45"
-                >
-                  <span className="event-scroll-cue text-lg text-[#80D8FF]">
-                    ↓
-                  </span>
-                  Scroll to explore
-                </div>
-              </div>
+          {/* Moving line */}
+          <div className="ev-glass relative overflow-hidden !border-x-0 py-4" aria-hidden="true">
+            <div className="ev-ticker flex w-max items-center whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.24em] text-white/90">
+              {[0, 1].map((copy) => (
+                <span key={copy} className="flex items-center gap-8 pr-8">
+                  {tickerItems.map((item, i) => (
+                    <span key={i} className="flex items-center gap-8">
+                      <span>{item}</span>
+                      <span style={{ color: tickerColors[i] }}>{tickerSymbols[i]}</span>
+                    </span>
+                  ))}
+                </span>
+              ))}
             </div>
-          </section>
-
-          {/* Poster */}
-          {event.poster_url && (
-            <section className="px-5 py-8 sm:px-8 lg:px-12">
-              <div
-                data-reveal
-                className="event-reveal event-poster mx-auto flex max-w-6xl justify-center"
-              >
-                <img
-                  src={event.poster_url}
-                  alt={`${event.title} event poster`}
-                  loading="lazy"
-                  decoding="async"
-                  fetchPriority="low"
-                  className="block h-auto max-h-[82vh] max-w-full object-contain"
-                />
-              </div>
-            </section>
-          )}
+          </div>
 
           {/* Event introduction */}
-          <section className="mx-auto grid max-w-7xl gap-12 px-5 py-24 sm:px-8 sm:py-32 md:grid-cols-[.8fr_1.2fr] lg:px-12">
+          <section className="mx-auto grid max-w-7xl gap-10 px-5 py-24 sm:px-8 sm:py-32 md:grid-cols-[.8fr_1.2fr] lg:px-12">
             <div data-reveal className="event-reveal">
               <p className="event-kicker text-xs font-medium uppercase tracking-[0.24em]">
                 01 / The experience
               </p>
 
-              <h2 className="mt-6 max-w-md text-3xl font-medium leading-tight tracking-[-0.05em] sm:text-5xl">
-                More than just an event.
+              <h2 className="ev-legible mt-6 max-w-md text-3xl font-medium leading-tight tracking-[-0.05em] sm:text-5xl">
+                More than just an event<span className="text-[#80D8FF]">.</span>
               </h2>
             </div>
 
-            <div
-              data-reveal
-              className="event-reveal event-reveal-delay-1 self-end"
-            >
-              <p className="whitespace-pre-line text-base leading-8 text-white/65 sm:text-lg sm:leading-9">
-                {event.description ||
-                  "More information about this event will be announced soon."}
-              </p>
+            <div data-reveal className="event-reveal event-reveal-delay-1 self-end">
+              <div className="event-info rounded-[2rem] p-7 sm:p-10">
+                <span aria-hidden="true" className="pointer-events-none absolute -right-6 -top-8 text-[9rem] leading-none text-[#80D8FF]/10">
+                  ✳
+                </span>
+                <p className="relative whitespace-pre-line text-base leading-8 text-white/80 sm:text-lg sm:leading-9">
+                  {event.description ||
+                    "More information about this event will be announced soon."}
+                </p>
+              </div>
             </div>
           </section>
 
           {/* Event details */}
-          <section className="border-y border-white/10 bg-white/[0.015] px-5 py-20 sm:px-8 sm:py-28 lg:px-12">
+          <section className="border-y border-white/10 bg-[#050811]/55 px-5 py-20 backdrop-blur-md sm:px-8 sm:py-28 lg:px-12">
             <div className="mx-auto max-w-7xl">
               <div data-reveal className="event-reveal mb-12">
                 <p className="event-kicker text-xs font-medium uppercase tracking-[0.24em]">
@@ -497,64 +654,40 @@ export default async function EventPage({ params }: EventPageProps) {
                 </p>
 
                 <h2 className="mt-5 text-3xl font-medium tracking-[-0.05em] sm:text-5xl">
-                  The important details.
+                  The important details<span className="text-[#80D8FF]">.</span>
                 </h2>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {[
-                  {
-                    number: "01",
-                    label: "Date",
-                    value: formatDate(event.event_date),
-                    symbol: "◷",
-                  },
-                  {
-                    number: "02",
-                    label: "Time",
-                    value: formatTime(event.event_time),
-                    symbol: "◴",
-                  },
-                  {
-                    number: "03",
-                    label: "Location",
-                    value: event.location || "Venue to be announced",
-                    symbol: "⌖",
-                  },
-                  {
-                    number: "04",
-                    label: "Registration",
-                    value: registrationOpen ? "Open" : "Closed",
-                    symbol: "↗",
-                  },
-                ].map((detail) => (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {details.map((detail) => (
                   <div
                     key={detail.number}
                     data-reveal
+                    data-tilt
+                    style={{ "--c": detail.color } as CSSProperties}
                     className="event-reveal event-info rounded-2xl p-6 sm:p-7"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] tracking-[0.2em] text-white/35">
-                        {detail.number}
-                      </span>
-
-                      <span className="event-info-icon text-2xl text-white/55">
+                    <div className="relative flex items-center justify-between">
+                      <span className="text-[10px] tracking-[0.2em] text-white/60">{detail.number}</span>
+                      <span className="event-info-icon text-3xl" style={{ color: detail.color }}>
                         {detail.symbol}
                       </span>
                     </div>
 
-                    <p className="mt-9 text-[10px] font-medium uppercase tracking-[0.2em] text-white/45">
+                    <p className="relative mt-9 text-[10px] font-medium uppercase tracking-[0.2em] text-white/70">
                       {detail.label}
                     </p>
 
-                    <p
-                      className={`mt-3 text-base font-medium leading-7 ${
-                        detail.label === "Registration" && registrationOpen
-                          ? "text-[#80D8FF]"
-                          : "text-white"
-                      }`}
-                    >
-                      {detail.value}
+                    <p className="relative mt-3 flex items-center gap-2 text-lg font-medium leading-7 text-white">
+                      {detail.label === "Registration" && registrationOpen && (
+                        <span className="relative flex h-2 w-2 shrink-0">
+                          <span className="absolute h-full w-full animate-ping rounded-full bg-[#80D8FF] opacity-60" />
+                          <span className="relative h-2 w-2 rounded-full bg-[#80D8FF]" />
+                        </span>
+                      )}
+                      <span style={detail.label === "Registration" && registrationOpen ? { color: "#80D8FF" } : undefined}>
+                        {detail.value}
+                      </span>
                     </p>
                   </div>
                 ))}
@@ -563,7 +696,7 @@ export default async function EventPage({ params }: EventPageProps) {
           </section>
 
           {/* Rules */}
-          {event.rules?.trim() && (
+          {ruleLines.length > 0 && (
             <section className="mx-auto max-w-7xl px-5 py-24 sm:px-8 sm:py-32 lg:px-12">
               <div className="grid gap-10 md:grid-cols-[.8fr_1.2fr]">
                 <div data-reveal className="event-reveal">
@@ -571,21 +704,17 @@ export default async function EventPage({ params }: EventPageProps) {
                     03 / Before you begin
                   </p>
 
-                  <h2 className="mt-5 max-w-sm text-3xl font-medium leading-tight tracking-[-0.05em] sm:text-5xl">
-                    A few things to keep in mind.
+                  <h2 className="ev-legible mt-5 max-w-sm text-3xl font-medium leading-tight tracking-[-0.05em] sm:text-5xl">
+                    A few things to keep in mind<span className="text-[#80D8FF]">.</span>
                   </h2>
                 </div>
 
-
-                <div
-                  data-reveal
-                  className="event-reveal event-reveal-delay-1"
-                >
-                  <details className="group overflow-hidden rounded-2xl border border-white/10 bg-white/[0.025] transition-all duration-300 hover:border-[#80D8FF]/30 hover:bg-white/[0.04]">
+                <div data-reveal className="event-reveal event-reveal-delay-1">
+                  <details className="group ev-glass overflow-hidden rounded-2xl transition-all duration-300 hover:!border-[#80D8FF]/50">
                     <summary className="event-rules-summary flex cursor-pointer items-center justify-between gap-5 px-5 py-5 sm:px-7 sm:py-6">
                       <div>
-                        <p className="text-[10px] font-medium uppercase tracking-[0.24em] text-[#80D8FF]/70">
-                          Event guidelines
+                        <p className="text-[10px] font-medium uppercase tracking-[0.24em] text-[#80D8FF]">
+                          Event guidelines · {ruleLines.length} {ruleLines.length === 1 ? "rule" : "rules"}
                         </p>
 
                         <p className="mt-2 text-base font-medium tracking-tight text-white transition-colors group-hover:text-[#80D8FF] sm:text-lg">
@@ -593,30 +722,34 @@ export default async function EventPage({ params }: EventPageProps) {
                         </p>
                       </div>
 
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#80D8FF]/25 bg-[#80D8FF]/[0.05] text-lg text-[#80D8FF] transition-all duration-300 group-hover:border-[#80D8FF]/60 group-hover:bg-[#80D8FF]/10 group-open:rotate-180">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#80D8FF]/40 bg-[#80D8FF]/10 text-lg text-[#80D8FF] transition-all duration-300 group-hover:border-[#80D8FF]/70 group-hover:bg-[#80D8FF]/20 group-open:rotate-180">
                         ↓
                       </span>
                     </summary>
 
                     <div className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-500 group-open:grid-rows-[1fr]">
                       <div className="overflow-hidden">
-                        <div className="mx-5 border-t border-white/10 pt-5 pb-6 sm:mx-7">
-                          <div className="whitespace-pre-line text-sm leading-8 text-white/65 sm:text-base">
-                            {event.rules}
-                          </div>
-                        </div>
+                        <ol className="mx-5 space-y-4 border-t border-white/15 pt-6 pb-7 sm:mx-7">
+                          {ruleLines.map((line, index) => (
+                            <li key={index} className="flex gap-4">
+                              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#80D8FF]/40 bg-[#80D8FF]/10 text-[11px] font-semibold text-[#80D8FF]">
+                                {index + 1}
+                              </span>
+                              <span className="text-sm leading-7 text-white/85 sm:text-base">{line}</span>
+                            </li>
+                          ))}
+                        </ol>
                       </div>
                     </div>
                   </details>
                 </div>
-
               </div>
             </section>
           )}
 
           {/* Past event memories */}
           {isPastEvent && (
-            <section className="border-t border-white/10 px-5 py-24 sm:px-8 sm:py-32 lg:px-12">
+            <section id="memories" className="scroll-mt-24 border-t border-white/10 bg-[#050811]/55 px-5 py-24 backdrop-blur-md sm:px-8 sm:py-32 lg:px-12">
               <div className="mx-auto max-w-7xl">
                 <div data-reveal className="event-reveal mb-12">
                   <p className="event-kicker text-xs font-medium uppercase tracking-[0.24em]">
@@ -624,10 +757,10 @@ export default async function EventPage({ params }: EventPageProps) {
                   </p>
 
                   <h2 className="mt-5 text-3xl font-medium tracking-[-0.05em] sm:text-5xl">
-                    Moments from this event.
+                    Moments from this event<span className="text-[#80D8FF]">.</span>
                   </h2>
 
-                  <p className="mt-5 max-w-xl text-sm leading-8 text-white/50">
+                  <p className="ev-legible mt-5 max-w-xl text-sm leading-8 text-white/75">
                     A collection of moments captured during {event.title}.
                   </p>
                 </div>
@@ -643,9 +776,9 @@ export default async function EventPage({ params }: EventPageProps) {
           {registrationOpen && (
             <section
               id="registration"
-              className="relative overflow-hidden border-t border-white/10 px-5 py-24 sm:px-8 sm:py-32 lg:px-12"
+              className="relative scroll-mt-24 overflow-hidden border-t border-white/10 px-5 py-24 sm:px-8 sm:py-32 lg:px-12"
             >
-              <div className="pointer-events-none absolute left-1/2 top-1/2 h-[35rem] w-[35rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#80D8FF]/[0.07] blur-[110px]" />
+              <div className="pointer-events-none absolute left-1/2 top-1/2 h-[35rem] w-[35rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#80D8FF]/[0.09] blur-[110px]" />
 
               <div className="relative mx-auto max-w-3xl">
                 <div data-reveal className="event-reveal text-center">
@@ -653,11 +786,11 @@ export default async function EventPage({ params }: EventPageProps) {
                     The next step
                   </p>
 
-                  <h2 className="mt-6 text-4xl font-medium leading-tight tracking-[-0.05em] sm:text-6xl">
-                    Be part of the experience.
+                  <h2 className="ev-legible mt-6 text-4xl font-medium leading-tight tracking-[-0.05em] sm:text-6xl">
+                    Be part of the experience<span className="text-[#80D8FF]">.</span>
                   </h2>
 
-                  <p className="mx-auto mt-6 max-w-lg text-sm leading-8 text-white/55">
+                  <p className="ev-legible mx-auto mt-6 max-w-lg text-sm leading-8 text-white/75">
                     Fill in your details below to register for {event.title}.
                     We look forward to seeing you there.
                   </p>
@@ -665,12 +798,14 @@ export default async function EventPage({ params }: EventPageProps) {
 
                 <div
                   data-reveal
-                  className="event-reveal event-reveal-delay-1 mt-14 rounded-2xl border border-white/10 bg-[#0B101B]/90 p-6 sm:p-10"
+                  className="event-reveal event-reveal-delay-1 ev-glass mt-14 rounded-[2rem] !bg-[#0B101B]/95 p-6 sm:p-10"
                 >
-                  <EventRegistrationForm
-                    eventSlug={event.slug}
-                    eventTitle={event.title}
-                  />
+                  <div className="relative">
+                    <EventRegistrationForm
+                      eventSlug={event.slug}
+                      eventTitle={event.title}
+                    />
+                  </div>
                 </div>
               </div>
             </section>
@@ -678,30 +813,32 @@ export default async function EventPage({ params }: EventPageProps) {
 
           {isUpcoming && !registrationOpen && (
             <section className="border-t border-white/10 px-5 py-20 text-center sm:px-8">
-              <p className="text-xs uppercase tracking-[0.2em] text-white/45">
-                Registration update
-              </p>
+              <div className="ev-glass mx-auto max-w-xl rounded-[2rem] px-6 py-10">
+                <p className="text-xs uppercase tracking-[0.2em] text-[#80D8FF]">
+                  Registration update
+                </p>
 
-              <h2 className="mt-4 text-2xl font-medium">
-                Registration is currently closed.
-              </h2>
+                <h2 className="mt-4 text-2xl font-medium">
+                  Registration is currently closed.
+                </h2>
+              </div>
             </section>
           )}
 
           {/* Footer */}
-          <footer className="border-t border-white/10 px-5 py-8 sm:px-8 lg:px-12">
+          <footer className="ev-glass !border-x-0 !border-b-0 px-5 py-8 sm:px-8 lg:px-12">
             <div className="mx-auto flex max-w-7xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <Link href="/" className="text-sm font-medium tracking-wide">
                 IET Clubs
               </Link>
 
-              <p className="text-xs text-white/40">
+              <p className="text-xs text-white/70">
                 Different passions. One community.
               </p>
 
               <Link
                 href="/events"
-                className="event-outline-link inline-flex w-fit items-center gap-2 rounded-full border border-white/20 px-4 py-2 text-xs text-white/65"
+                className="event-outline-link inline-flex w-fit items-center gap-2 rounded-full border border-white/30 px-4 py-2 text-xs text-white/90"
               >
                 Explore more events ↗
               </Link>

@@ -1,5 +1,5 @@
 "use client";
-
+import { motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
@@ -7,6 +7,9 @@ import type {
   MouseEvent as ReactMouseEvent,
   PointerEvent,
 } from "react";
+
+const GRADIENT =
+  "linear-gradient(90deg, #a78bfa 0%, #80d8ff 100%)";
 
 type Announcement = {
   id: string;
@@ -391,42 +394,114 @@ function useCountUp(target: number, enabled: boolean, reduced: boolean) {
 /* Splits a headline into individual letters so each one can spring up
    when the cursor passes over it. The gradient is sliced per letter so
    background-clip:text keeps working on transformed elements. */
-function HeadlineLetters({
+function SpringLetters({
   text,
-  offset = 0,
   gradient = false,
+  delay = 0,
 }: {
   text: string;
-  offset?: number;
   gradient?: boolean;
+  delay?: number;
 }) {
-  const letters = Array.from(text);
+  const wrap = useRef<HTMLSpanElement>(null);
+  const [slice, setSlice] = useState<{ w: number; x: number[] } | null>(null);
+
+  useEffect(() => {
+    if (!gradient) return;
+
+    const measure = () => {
+      const el = wrap.current;
+      if (!el) return;
+
+      setSlice({
+        w: el.offsetWidth,
+        x: Array.from(
+          el.querySelectorAll<HTMLElement>("[data-l]")
+        ).map((n) => n.offsetLeft),
+      });
+    };
+
+    measure();
+    document.fonts?.ready.then(measure);
+    window.addEventListener("resize", measure);
+
+    return () => window.removeEventListener("resize", measure);
+  }, [gradient, text]);
 
   return (
-    <>
-      {letters.map((letter, index) => {
-        if (letter === " ") return " ";
+    <span
+      ref={wrap}
+      aria-hidden
+      style={{
+        position: "relative",
+        display: "inline-block",
+        whiteSpace: "nowrap",
+      }}
+    >
+      {text.split("").map((ch, i) => {
+        const paint: CSSProperties = gradient
+          ? {
+              backgroundImage: GRADIENT,
+              backgroundSize: slice
+                ? `${slice.w}px 100%`
+                : "100% 100%",
+              backgroundPosition: slice
+                ? `-${slice.x[i] ?? 0}px 0`
+                : "0 0",
+              backgroundRepeat: "no-repeat",
+              WebkitBackgroundClip: "text",
+              backgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+              color: "transparent",
+            }
+          : {};
+
+        const lift = {
+          y: "-0.16em",
+          rotate: -6,
+          scale: 1.12,
+        };
 
         return (
-          <span
-            key={index}
-            aria-hidden="true"
-            className={`hero-letter ${
-              gradient ? "hero-letter-gradient" : "hero-letter-plain"
-            }`}
-            style={
-              {
-                "--d": `${(offset + index) * 38}ms`,
-                "--gi": index,
-                "--gn": letters.length,
-              } as CSSProperties
-            }
+          <motion.span
+            key={i}
+            style={{ display: "inline-block" }}
+            initial={{ opacity: 0, y: "0.35em" }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              delay: delay + i * 0.04,
+              duration: 0.6,
+              ease: [0.2, 0.8, 0.2, 1],
+            }}
           >
-            {letter}
-          </span>
+            <motion.span
+              data-l
+              whileHover={lift}
+              whileTap={lift}
+              transition={{
+                type: "spring",
+                stiffness: 520,
+                damping: 11,
+              }}
+              style={{
+                display: "inline-block",
+                transformOrigin: "50% 100%",
+                padding: "0 0.02em 0.14em",
+                margin: "0 -0.02em -0.14em",
+                ...paint,
+              }}
+              className={
+                gradient
+                  ? ""
+                  : "transition-colors duration-200 hover:text-[#80D8FF]"
+              }
+            >
+              {ch === " " ? "\u00A0" : ch}
+            </motion.span>
+          </motion.span>
         );
       })}
-    </>
+    </span>
   );
 }
 
@@ -628,31 +703,24 @@ function CampusHero({
               </span>
             </div>
 
-            <h1
-              aria-label="Something is happening."
-              className="hero-title mt-9 w-full max-w-full text-[clamp(3.1rem,7.1vw,5.4rem)] font-semibold leading-[1.02] tracking-[-0.04em] [word-spacing:0.12em]"
-            >
-              <span
-                className="hero-title-line parallax block whitespace-nowrap"
-                style={depth(-5)}
-              >
-                <HeadlineLetters text="Something" />
-              </span>
+           <h1
+             aria-label="Something is happening."
+             className="hero-title mt-9 w-full max-w-full text-[clamp(3.1rem,7.1vw,5.4rem)] font-semibold leading-[1.02] tracking-[-0.04em] [word-spacing:0.12em]"
+           >
+             <span
+               className="hero-title-line parallax block whitespace-nowrap"
+               style={depth(-5)}
+             >
+               <SpringLetters text="Something" />
+             </span>
 
-              <span
-                className="hero-title-line parallax block whitespace-nowrap"
-                style={depth(5)}
-              >
-                <HeadlineLetters text="is happening" offset={9} gradient />
-                <span
-                  aria-hidden="true"
-                  className="hero-letter hero-letter-dot"
-                  style={{ "--d": `${21 * 38}ms` } as CSSProperties}
-                >
-                  .
-                </span>
-              </span>
-            </h1>
+             <span
+               className="hero-title-line parallax block whitespace-nowrap"
+               style={depth(5)}
+             >
+               <SpringLetters text="is happening." gradient delay={0.5} />
+             </span>
+           </h1>
 
             <p className="hero-enter mt-8 max-w-xl text-sm leading-7 text-white/80 sm:text-base sm:leading-8 legible">
               New ideas are taking shape. New people are finding their
@@ -1725,10 +1793,10 @@ export default function NotificationsPage() {
           animation: gradient-text 6s ease-in-out infinite alternate;
         }
 
-        
+
 
         @media (prefers-reduced-motion: reduce) {
-          
+
         }
       `}</style>
     </main>

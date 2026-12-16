@@ -9,6 +9,7 @@ import { Float } from "@react-three/drei";
 import * as THREE from "three";
 import { clubs } from "@/lib/clubs";
 import { SpaceStars } from "@/app/components/HeroScene";
+import { motion } from "motion/react";
 
 const clubColors: Record<string, string> = {
   technical: "#80D8FF",
@@ -28,38 +29,118 @@ const portalColors = [
 
 const defaultTheme = "#80D8FF";
 
-/* -----------------------------------------
-   LETTER-BY-LETTER HEADLINE
------------------------------------------ */
+function SpringLetters({
+  text,
+  gradient,
+  delay = 0,
+  reducedMotion = false,
+}: {
+  text: string;
+  gradient?: string;
+  delay?: number;
+  reducedMotion?: boolean;
+}) {
+  const wrap = useRef<HTMLSpanElement>(null);
+  const [slice, setSlice] = useState<{ w: number; x: number[] } | null>(
+    null
+  );
 
-function HeadlineLetters({ text, offset = 0 }: { text: string; offset?: number }) {
+  useEffect(() => {
+    if (!gradient) return;
+
+    const measure = () => {
+      const el = wrap.current;
+      if (!el) return;
+
+      setSlice({
+        w: el.offsetWidth,
+        x: Array.from(
+          el.querySelectorAll<HTMLElement>("[data-l]")
+        ).map((n) => n.offsetLeft),
+      });
+    };
+
+    measure();
+    document.fonts?.ready.then(measure);
+    window.addEventListener("resize", measure);
+
+    return () => window.removeEventListener("resize", measure);
+  }, [gradient, text]);
+
   return (
-    <>
-      {Array.from(text).map((character, index) => {
-        if (character === " ") {
-          return (
-            <span key={`${index}-space`} aria-hidden="true">
-              {" "}
-            </span>
-          );
-        }
+    <span
+      ref={wrap}
+      aria-hidden
+      style={{
+        position: "relative",
+        display: "inline-block",
+        whiteSpace: "nowrap",
+      }}
+    >
+      {text.split("").map((ch, i) => {
+        const paint: CSSProperties = gradient
+          ? {
+              backgroundImage: gradient,
+              backgroundSize: slice
+                ? `${slice.w}px 100%`
+                : "100% 100%",
+              backgroundPosition: slice
+                ? `-${slice.x[i] ?? 0}px 0`
+                : "0 0",
+              backgroundRepeat: "no-repeat",
+              WebkitBackgroundClip: "text",
+              backgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+              color: "transparent",
+            }
+          : {};
+
+        const lift = { y: "-0.16em", rotate: -6, scale: 1.12 };
 
         return (
-          <span
-            key={`${character}-${index}`}
-            className="join-hero-letter"
-            style={
-              {
-                "--d": `${(offset + index) * 38}ms`,
-              } as CSSProperties
+          <motion.span
+            key={i}
+            style={{ display: "inline-block" }}
+            initial={
+              reducedMotion
+                ? false
+                : { opacity: 0, y: "0.35em" }
             }
-            aria-hidden="true"
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              delay: reducedMotion ? 0 : delay + i * 0.04,
+              duration: reducedMotion ? 0 : 0.6,
+              ease: [0.2, 0.8, 0.2, 1],
+            }}
           >
-            {character}
-          </span>
+            <motion.span
+              data-l
+              whileHover={reducedMotion ? undefined : lift}
+              whileTap={reducedMotion ? undefined : lift}
+              transition={{
+                type: "spring",
+                stiffness: 520,
+                damping: 11,
+              }}
+              style={{
+                display: "inline-block",
+                transformOrigin: "50% 100%",
+                padding: "0 0.02em 0.14em",
+                margin: "0 -0.02em -0.14em",
+                ...paint,
+              }}
+              className={
+                gradient
+                  ? ""
+                  : "transition-colors duration-200 hover:text-[#80D8FF]"
+              }
+            >
+              {ch === " " ? "\u00A0" : ch}
+            </motion.span>
+          </motion.span>
         );
       })}
-    </>
+    </span>
   );
 }
 
@@ -767,32 +848,42 @@ export default function JoinPage() {
 
             <Reveal delay={120} reducedMotion={reducedMotion}>
               <h1
-                aria-label="Your people. Your universe."
-                className="max-w-4xl font-display text-[clamp(3.5rem,8vw,7.5rem)] font-semibold leading-[0.94] tracking-[-0.075em]"
-              >
-                <span className="join-hero-title-line">
-                  <HeadlineLetters text="Your people." />
-                </span>
-                <br />
-                <span className="join-hero-title-line">
-                  <span
-                    className="join-hero-universe"
-                    style={{ color: themeColor }}
-                  >
-                    <span className="join-hero-letters">
-                      <HeadlineLetters text="Your universe." offset={12} />
-                    </span>
+               aria-label="Your people. Your universe."
+               className="max-w-4xl font-display text-[clamp(3.5rem,8vw,7.5rem)] font-semibold leading-[0.94] tracking-[-0.075em]"
+             >
+               <span className="join-hero-title-line">
+                 <SpringLetters
+                   text="Your people."
+                   reducedMotion={reducedMotion}
+                 />
+               </span>
 
-                    {!reducedMotion && (
-                      <span
-                        aria-hidden="true"
-                        className="join-hero-underline"
-                        style={{ backgroundColor: themeColor }}
-                      />
-                    )}
-                  </span>
-                </span>
-              </h1>
+               <br />
+
+               <span className="join-hero-title-line">
+                 <span
+                   className="join-hero-universe"
+                   style={{ color: themeColor }}
+                 >
+                   <span className="join-hero-letters">
+                     <SpringLetters
+                       text="Your universe."
+                       gradient={`linear-gradient(90deg, ${themeColor} 0%, #FFFFFF 100%)`}
+                       delay={0.5}
+                       reducedMotion={reducedMotion}
+                     />
+                   </span>
+
+                   {!reducedMotion && (
+                     <span
+                       aria-hidden="true"
+                       className="join-hero-underline"
+                       style={{ backgroundColor: themeColor }}
+                     />
+                   )}
+                 </span>
+               </span>
+             </h1>
             </Reveal>
 
             <Reveal delay={250} reducedMotion={reducedMotion}>
