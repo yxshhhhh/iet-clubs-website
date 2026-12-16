@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import HeroScene from "./HeroScene";
 import { clubs } from "@/lib/clubs";
+import { motion } from "motion/react";
 
 const islandThemes = [
   { glow: "#80D8FF", font: "font-mono" },
@@ -58,6 +59,62 @@ const journeyClubs = clubs.map((club, index) => ({
   ...club,
   ...islandThemes[index],
 }));
+
+function SpringLetters({
+  text,
+  delay = 0,
+}: {
+  text: string;
+  delay?: number;
+}) {
+  const lift = {
+    y: "-0.16em",
+    rotate: -6,
+    scale: 1.12,
+  };
+
+  return (
+    <span
+      aria-hidden="true"
+      style={{
+        display: "inline-block",
+        whiteSpace: "pre",
+      }}
+    >
+      {text.split("").map((char, index) => (
+        <motion.span
+          key={index}
+          style={{ display: "inline-block" }}
+          initial={{ opacity: 0, y: "0.35em" }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{
+            delay: delay + index * 0.04,
+            duration: 0.6,
+            ease: [0.2, 0.8, 0.2, 1],
+          }}
+        >
+          <motion.span
+            whileHover={lift}
+            whileTap={lift}
+            transition={{
+              type: "spring",
+              stiffness: 520,
+              damping: 11,
+            }}
+            style={{
+              display: "inline-block",
+              transformOrigin: "50% 100%",
+              padding: "0 0.02em 0.14em",
+              margin: "0 -0.02em -0.14em",
+            }}
+          >
+            {char === " " ? "\u00A0" : char}
+          </motion.span>
+        </motion.span>
+      ))}
+    </span>
+  );
+}
 
 export default function ImmersiveHomepage() {
   const chapterTrack = useRef<HTMLElement>(null);
@@ -209,14 +266,17 @@ export default function ImmersiveHomepage() {
                 IET · Student Communities
               </p>
 
-              <h1
-                id="hero-heading"
-                className="max-w-sm font-[family-name:var(--font-manrope)] text-3xl font-semibold leading-tight tracking-[-0.05em] sm:text-4xl lg:text-5xl"
-              >
-                Five worlds.
-                <br />
-                <span className="text-white/55">One campus.</span>
-              </h1>
+             <h1
+              id="hero-heading"
+              aria-label="Five worlds. One campus."
+              className="max-w-sm font-[family-name:var(--font-manrope)] text-3xl font-semibold leading-tight tracking-[-0.05em] sm:text-4xl lg:text-5xl"
+            >
+              <SpringLetters text="Five worlds." />
+              <br />
+              <span className="text-white/55">
+                <SpringLetters text="One campus." delay={0.5} />
+              </span>
+            </h1>
             </div>
 
             <a
@@ -281,19 +341,23 @@ export default function ImmersiveHomepage() {
 
                         {/* Club title */}
                         <h2
-                          className={`${club.font} text-4xl font-medium leading-tight tracking-[-0.055em] transition-all duration-700 sm:text-5xl lg:text-6xl`}
-                          style={{
-                            color: club.glow,
-                            textShadow: `0 0 35px ${club.glow}35`,
-                            opacity: isActive ? 1 : 0,
-                            transform: isActive
-                              ? "translateY(0)"
-                              : "translateY(16px)",
-                            transitionDelay: isActive ? "140ms" : "0ms",
-                          }}
-                        >
-                          {club.name}
-                        </h2>
+                        aria-label={club.name}
+                        className={`${club.font} text-4xl font-medium leading-tight tracking-[-0.055em] transition-all duration-700 sm:text-5xl lg:text-6xl`}
+                        style={{
+                          color: club.glow,
+                          textShadow: `0 0 35px ${club.glow}35`,
+                          opacity: isActive ? 1 : 0,
+                          transform: isActive
+                            ? "translateY(0)"
+                            : "translateY(16px)",
+                          transitionDelay: isActive ? "140ms" : "0ms",
+                        }}
+                      >
+                        <SpringLetters
+                          key={`${club.slug}-${isActive}`}
+                          text={club.name}
+                        />
+                      </h2>
 
                         {/* Tagline */}
                         <p
