@@ -111,17 +111,17 @@ function ClubApplicationForm() {
   }
 
   return (
-    <main className="min-h-screen px-5 pb-20 pt-32 sm:px-8 lg:px-12">
+    <main className="min-h-screen px-5 pb-20 pt-32 text-white sm:px-8 lg:px-12">
       <section className="mx-auto max-w-3xl">
         <Link
           href="/join"
-          className="inline-flex items-center gap-2 text-sm text-[#62686B] transition hover:text-black"
+          className="inline-flex items-center gap-2 text-sm text-white/65 transition hover:text-white"
         >
           <span aria-hidden="true">←</span>
           Explore clubs
         </Link>
 
-        <p className="mt-10 text-xs font-semibold uppercase tracking-[0.25em] text-[#4D91A4]">
+        <p className="mt-10 text-xs font-semibold uppercase tracking-[0.25em] text-cyan-300">
           IET · Club Application
         </p>
 
@@ -129,19 +129,19 @@ function ClubApplicationForm() {
           Take the first step.
         </h1>
 
-        <p className="mt-5 text-base leading-8 text-[#62686B]">
+        <p className="mt-5 text-base leading-8 text-white/65">
           Tell us a little about yourself and the club you would
           like to join.
         </p>
 
         <form
           onSubmit={handleSubmit}
-          className="mt-10 space-y-7 rounded-2xl border border-[#E6E2D9] p-5 sm:p-8"
+          className="mt-10 space-y-7 rounded-2xl border border-white/20 bg-[#070d1b]/90 p-5 text-white shadow-[0_24px_90px_rgba(0,0,0,0.38)] backdrop-blur-2xl sm:p-8"
         >
           <div>
             <label
               htmlFor="club"
-              className="mb-2 block text-sm font-medium"
+              className="mb-2 block text-sm font-medium text-white/85"
             >
               Club
             </label>
@@ -152,11 +152,11 @@ function ClubApplicationForm() {
               onChange={(event) => {
                 resetForm(event.target.value);
               }}
-              className="min-h-12 w-full rounded-xl border border-[#E6E2D9] bg-white px-4 text-sm outline-none focus:border-[#4D91A4]"
+              className="min-h-12 w-full rounded-xl border border-white/25 bg-[#0b1428] px-4 text-sm text-white outline-none transition-colors focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/15"
               required
               disabled={isSubmitting || isSuccess}
             >
-              <option value="" disabled>
+              <option value="" disabled className="bg-[#0b1428] text-white">
                 Select a club
               </option>
 
@@ -168,7 +168,7 @@ function ClubApplicationForm() {
             </select>
 
             {!selectedClub && (
-              <p className="mt-2 text-xs text-[#62686B]">
+              <p className="mt-2 text-xs text-white/55">
                 Choose a club to continue.
               </p>
             )}
@@ -177,7 +177,7 @@ function ClubApplicationForm() {
           <div>
             <label
               htmlFor="fullName"
-              className="mb-2 block text-sm font-medium"
+              className="mb-2 block text-sm font-medium text-white/85"
             >
               Full name
             </label>
@@ -190,7 +190,7 @@ function ClubApplicationForm() {
               required
               maxLength={100}
               disabled={isSubmitting || isSuccess}
-              className="min-h-12 w-full rounded-xl border border-[#E6E2D9] px-4 text-sm outline-none focus:border-[#4D91A4]"
+              className="min-h-12 w-full rounded-xl border border-white/25 bg-[#0b1428] px-4 text-sm text-white placeholder:text-white/40 outline-none transition-colors focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/15"
               placeholder="Enter your full name"
             />
           </div>
@@ -198,7 +198,7 @@ function ClubApplicationForm() {
           <div>
             <label
               htmlFor="studentId"
-              className="mb-2 block text-sm font-medium"
+              className="mb-2 block text-sm font-medium text-white/85"
             >
               College student ID
             </label>
@@ -210,7 +210,7 @@ function ClubApplicationForm() {
               required
               maxLength={50}
               disabled={isSubmitting || isSuccess}
-              className="min-h-12 w-full rounded-xl border border-[#E6E2D9] px-4 text-sm outline-none focus:border-[#4D91A4]"
+              className="min-h-12 w-full rounded-xl border border-white/25 bg-[#0b1428] px-4 text-sm text-white placeholder:text-white/40 outline-none transition-colors focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/15"
               placeholder="Enter your student ID"
             />
           </div>
@@ -218,7 +218,7 @@ function ClubApplicationForm() {
           <div>
             <label
               htmlFor="email"
-              className="mb-2 block text-sm font-medium"
+              className="mb-2 block text-sm font-medium text-white/85"
             >
               College or personal email
             </label>
@@ -232,7 +232,7 @@ function ClubApplicationForm() {
               required
               maxLength={254}
               disabled={isSubmitting || isSuccess}
-              className="min-h-12 w-full rounded-xl border border-[#E6E2D9] px-4 text-sm outline-none focus:border-[#4D91A4]"
+              className="min-h-12 w-full rounded-xl border border-white/25 bg-[#0b1428] px-4 text-sm text-white placeholder:text-white/40 outline-none transition-colors focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/15"
               placeholder="you@example.com"
             />
           </div>
@@ -240,7 +240,7 @@ function ClubApplicationForm() {
           <div>
             <label
               htmlFor="phone"
-              className="mb-2 block text-sm font-medium"
+              className="mb-2 block text-sm font-medium text-white/85"
             >
               Phone number
             </label>
@@ -256,7 +256,7 @@ function ClubApplicationForm() {
               pattern="[0-9+() -]{7,15}"
               title="Enter a valid phone number using digits, spaces, +, parentheses, or hyphens."
               disabled={isSubmitting || isSuccess}
-              className="min-h-12 w-full rounded-xl border border-[#E6E2D9] px-4 text-sm outline-none focus:border-[#4D91A4]"
+              className="min-h-12 w-full rounded-xl border border-white/25 bg-[#0b1428] px-4 text-sm text-white placeholder:text-white/40 outline-none transition-colors focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/15"
               placeholder="Enter your phone number"
             />
           </div>
@@ -265,7 +265,7 @@ function ClubApplicationForm() {
             <div>
               <label
                 htmlFor="department"
-                className="mb-2 block text-sm font-medium"
+                className="mb-2 block text-sm font-medium text-white/85"
               >
                 Department
               </label>
@@ -279,7 +279,7 @@ function ClubApplicationForm() {
                 required
                 maxLength={100}
                 disabled={isSubmitting || isSuccess}
-                className="min-h-12 w-full rounded-xl border border-[#E6E2D9] px-4 text-sm outline-none focus:border-[#4D91A4]"
+                className="min-h-12 w-full rounded-xl border border-white/25 bg-[#0b1428] px-4 text-sm text-white placeholder:text-white/40 outline-none transition-colors focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/15"
                 placeholder="e.g. CSE"
               />
             </div>
@@ -287,7 +287,7 @@ function ClubApplicationForm() {
             <div>
               <label
                 htmlFor="year"
-                className="mb-2 block text-sm font-medium"
+                className="mb-2 block text-sm font-medium text-white/85"
               >
                 Current year
               </label>
@@ -298,15 +298,15 @@ function ClubApplicationForm() {
                 onChange={(event) => setYear(event.target.value)}
                 required
                 disabled={isSubmitting || isSuccess}
-                className="min-h-12 w-full rounded-xl border border-[#E6E2D9] bg-white px-4 text-sm outline-none focus:border-[#4D91A4]"
+                className="min-h-12 w-full rounded-xl border border-white/25 bg-[#0b1428] px-4 text-sm text-white outline-none transition-colors focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/15"
               >
-                <option value="" disabled>
+                <option value="" disabled className="bg-[#0b1428] text-white">
                   Select year
                 </option>
-                <option value="1">1st year</option>
-                <option value="2">2nd year</option>
-                <option value="3">3rd year</option>
-                <option value="4">4th year</option>
+                <option value="1" className="bg-[#0b1428] text-white">1st year</option>
+                <option value="2" className="bg-[#0b1428] text-white">2nd year</option>
+                <option value="3" className="bg-[#0b1428] text-white">3rd year</option>
+                <option value="4" className="bg-[#0b1428] text-white">4th year</option>
               </select>
             </div>
           </div>
@@ -314,7 +314,7 @@ function ClubApplicationForm() {
           <div>
             <label
               htmlFor="reason"
-              className="mb-2 block text-sm font-medium"
+              className="mb-2 block text-sm font-medium text-white/85"
             >
               Why would you like to join this club?
             </label>
@@ -328,11 +328,11 @@ function ClubApplicationForm() {
               maxLength={1000}
               rows={5}
               disabled={isSubmitting || isSuccess}
-              className="w-full rounded-xl border border-[#E6E2D9] px-4 py-3 text-sm leading-6 outline-none focus:border-[#4D91A4]"
+              className="w-full rounded-xl border border-white/25 bg-[#0b1428] px-4 py-3 text-sm leading-6 text-white placeholder:text-white/40 outline-none transition-colors focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/15"
               placeholder="Tell us about your interests and what you hope to contribute..."
             />
 
-            <p className="mt-2 text-xs text-[#62686B]">
+            <p className="mt-2 text-xs text-white/55">
               10–1000 characters
             </p>
           </div>
@@ -340,10 +340,10 @@ function ClubApplicationForm() {
           <div>
             <label
               htmlFor="eventIdeas"
-              className="mb-2 block text-sm font-medium"
+              className="mb-2 block text-sm font-medium text-white/85"
             >
               Ideas for club events{" "}
-              <span className="font-normal text-[#62686B]">
+              <span className="font-normal text-white/55">
                 (Optional)
               </span>
             </label>
@@ -355,16 +355,16 @@ function ClubApplicationForm() {
               maxLength={1000}
               rows={4}
               disabled={isSubmitting || isSuccess}
-              className="w-full rounded-xl border border-[#E6E2D9] px-4 py-3 text-sm leading-6 outline-none focus:border-[#4D91A4]"
+              className="w-full rounded-xl border border-white/25 bg-[#0b1428] px-4 py-3 text-sm leading-6 text-white placeholder:text-white/40 outline-none transition-colors focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/15"
               placeholder="What workshops, competitions, activities, or events would you like this club to organize?"
             />
 
-            <p className="mt-2 text-xs text-[#62686B]">
+            <p className="mt-2 text-xs text-white/55">
               Share your ideas to help shape future club activities.
             </p>
           </div>
 
-          <p className="text-xs leading-6 text-[#62686B]">
+          <p className="text-xs leading-6 text-white/55">
             This form is being tested. Do not enter real student
             information yet.
           </p>
@@ -372,7 +372,7 @@ function ClubApplicationForm() {
           <button
             type="submit"
             disabled={isSubmitting || isSuccess}
-            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#252A2D] px-6 text-sm font-medium text-white transition hover:bg-[#4D91A4] disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-violet-600 to-cyan-500 px-6 text-sm font-semibold text-white shadow-[0_12px_35px_rgba(34,211,238,0.18)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_42px_rgba(34,211,238,0.28)] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
           >
             {isSubmitting
               ? "Submitting..."
@@ -389,7 +389,7 @@ function ClubApplicationForm() {
             <p
               role="status"
               aria-live="polite"
-              className="rounded-xl bg-[#EAF2F3] p-4 text-sm leading-6 text-[#252A2D]"
+              className="rounded-xl border border-cyan-300/20 bg-cyan-300/10 p-4 text-sm leading-6 text-cyan-50"
             >
               {message}
             </p>

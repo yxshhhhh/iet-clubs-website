@@ -257,13 +257,13 @@ export default function ClubProfileManagement({
     const isUploading = uploading === person;
 
     return (
-      <div className="mt-6 rounded-xl border border-white/10 bg-white/[0.025] p-4">
+      <div className="mt-6 rounded-xl border border-white/[0.08] bg-white/[0.018] p-4">
         <p className="mb-3 text-xs font-medium text-zinc-300">
           {person === "mentor" ? "Mentor photo" : "Secretary photo"}
         </p>
 
         <div className="flex flex-wrap items-center gap-4">
-          <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04]">
+          <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.04]">
             {photoUrl ? (
               <img
                 src={photoUrl}
@@ -278,7 +278,7 @@ export default function ClubProfileManagement({
           </div>
 
           <div className="min-w-0 flex-1">
-            <label className="inline-flex cursor-pointer items-center rounded-lg border border-white/10 bg-white/[0.06] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-white/10">
+            <label className="inline-flex cursor-pointer items-center rounded-lg border border-white/[0.08] bg-white/[0.06] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-white/10">
               {isUploading
                 ? "Uploading..."
                 : path
@@ -321,12 +321,12 @@ export default function ClubProfileManagement({
           </p>
         </div>
 
-        <span className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-zinc-400">
+        <span className="rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-1.5 text-xs text-zinc-400">
           {isAdmin ? "All clubs" : "Assigned clubs only"}
         </span>
       </div>
 
-      <div className="rounded-2xl border border-white/10 bg-[#111114] p-5 sm:p-7">
+      <div className="rounded-2xl border border-white/[0.08] bg-[#14151d] p-5 sm:p-7">
         <label className="block max-w-md">
           <span className="mb-2 block text-xs font-medium text-zinc-400">
             Select club
@@ -335,7 +335,7 @@ export default function ClubProfileManagement({
           <select
             value={selectedClub}
             onChange={(event) => setSelectedClub(event.target.value)}
-            className="w-full rounded-xl border border-white/10 bg-[#19191d] px-4 py-3 text-sm text-white outline-none focus:border-blue-400/50"
+            className="w-full rounded-xl border border-white/[0.08] bg-[#19191d] px-4 py-3 text-sm text-white outline-none focus:border-violet-400/50"
           >
             {availableClubs.map((club) => (
               <option key={club.slug} value={club.slug}>
@@ -382,12 +382,12 @@ export default function ClubProfileManagement({
       )}
 
       {loading ? (
-        <div className="rounded-2xl border border-white/10 bg-[#111114] p-10 text-center text-sm text-zinc-500">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#14151d] p-10 text-center text-sm text-zinc-500">
           Loading club profile...
         </div>
       ) : (
         <form onSubmit={saveProfile} className="space-y-6">
-          <div className="rounded-2xl border border-white/10 bg-[#111114] p-5 sm:p-7">
+          <div className="rounded-2xl border border-white/[0.08] bg-[#14151d] p-5 sm:p-7">
             <div className="mb-6">
               <h3 className="font-semibold text-white">
                 About the club
@@ -410,7 +410,7 @@ export default function ClubProfileManagement({
                     updateField("about", event.target.value)
                   }
                   placeholder="Introduce your club..."
-                  className="w-full resize-y rounded-xl border border-white/10 bg-white/[0.035] px-4 py-3 text-sm leading-6 text-white outline-none placeholder:text-zinc-600 focus:border-blue-400/50"
+                  className="w-full resize-y rounded-xl border border-white/[0.08] bg-white/[0.035] px-4 py-3 text-sm leading-6 text-white outline-none placeholder:text-zinc-600 focus:border-violet-400/50"
                 />
               </label>
 
@@ -426,7 +426,7 @@ export default function ClubProfileManagement({
                     updateField("mission", event.target.value)
                   }
                   placeholder="What does your club aim to achieve?"
-                  className="w-full resize-y rounded-xl border border-white/10 bg-white/[0.035] px-4 py-3 text-sm leading-6 text-white outline-none placeholder:text-zinc-600 focus:border-blue-400/50"
+                  className="w-full resize-y rounded-xl border border-white/[0.08] bg-white/[0.035] px-4 py-3 text-sm leading-6 text-white outline-none placeholder:text-zinc-600 focus:border-violet-400/50"
                 />
               </label>
 
@@ -442,13 +442,13 @@ export default function ClubProfileManagement({
                     updateField("activities", event.target.value)
                   }
                   placeholder="Workshops, competitions, projects, meetups..."
-                  className="w-full resize-y rounded-xl border border-white/10 bg-white/[0.035] px-4 py-3 text-sm leading-6 text-white outline-none placeholder:text-zinc-600 focus:border-blue-400/50"
+                  className="w-full resize-y rounded-xl border border-white/[0.08] bg-white/[0.035] px-4 py-3 text-sm leading-6 text-white outline-none placeholder:text-zinc-600 focus:border-violet-400/50"
                 />
               </label>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-[#111114] p-5 sm:p-7">
+          <div className="rounded-2xl border border-white/[0.08] bg-[#14151d] p-5 sm:p-7">
             <div className="mb-6">
               <h3 className="font-semibold text-white">
                 Faculty mentor
@@ -470,7 +470,7 @@ export default function ClubProfileManagement({
                     updateField("mentor_name", event.target.value)
                   }
                   placeholder="Full name"
-                  className="w-full rounded-xl border border-white/10 bg-white/[0.035] px-4 py-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-blue-400/50"
+                  className="w-full rounded-xl border border-white/[0.08] bg-white/[0.035] px-4 py-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-violet-400/50"
                 />
               </label>
 
@@ -485,7 +485,7 @@ export default function ClubProfileManagement({
                     updateField("mentor_designation", event.target.value)
                   }
                   placeholder="Faculty designation"
-                  className="w-full rounded-xl border border-white/10 bg-white/[0.035] px-4 py-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-blue-400/50"
+                  className="w-full rounded-xl border border-white/[0.08] bg-white/[0.035] px-4 py-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-violet-400/50"
                 />
               </label>
             </div>
@@ -502,14 +502,14 @@ export default function ClubProfileManagement({
                   updateField("mentor_bio", event.target.value)
                 }
                 placeholder="A short introduction..."
-                className="w-full resize-y rounded-xl border border-white/10 bg-white/[0.035] px-4 py-3 text-sm leading-6 text-white outline-none placeholder:text-zinc-600 focus:border-blue-400/50"
+                className="w-full resize-y rounded-xl border border-white/[0.08] bg-white/[0.035] px-4 py-3 text-sm leading-6 text-white outline-none placeholder:text-zinc-600 focus:border-violet-400/50"
               />
             </label>
 
             <PhotoUpload person="mentor" />
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-[#111114] p-5 sm:p-7">
+          <div className="rounded-2xl border border-white/[0.08] bg-[#14151d] p-5 sm:p-7">
             <div className="mb-6">
               <h3 className="font-semibold text-white">
                 Club secretary
@@ -531,7 +531,7 @@ export default function ClubProfileManagement({
                     updateField("secretary_name", event.target.value)
                   }
                   placeholder="Full name"
-                  className="w-full rounded-xl border border-white/10 bg-white/[0.035] px-4 py-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-blue-400/50"
+                  className="w-full rounded-xl border border-white/[0.08] bg-white/[0.035] px-4 py-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-violet-400/50"
                 />
               </label>
 
@@ -546,7 +546,7 @@ export default function ClubProfileManagement({
                     updateField("secretary_designation", event.target.value)
                   }
                   placeholder="Club designation"
-                  className="w-full rounded-xl border border-white/10 bg-white/[0.035] px-4 py-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-blue-400/50"
+                  className="w-full rounded-xl border border-white/[0.08] bg-white/[0.035] px-4 py-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-violet-400/50"
                 />
               </label>
             </div>
@@ -563,7 +563,7 @@ export default function ClubProfileManagement({
                   updateField("secretary_bio", event.target.value)
                 }
                 placeholder="A short introduction..."
-                className="w-full resize-y rounded-xl border border-white/10 bg-white/[0.035] px-4 py-3 text-sm leading-6 text-white outline-none placeholder:text-zinc-600 focus:border-blue-400/50"
+                className="w-full resize-y rounded-xl border border-white/[0.08] bg-white/[0.035] px-4 py-3 text-sm leading-6 text-white outline-none placeholder:text-zinc-600 focus:border-violet-400/50"
               />
             </label>
 
@@ -578,7 +578,7 @@ export default function ClubProfileManagement({
             <button
               type="submit"
               disabled={saving || !selectedClub}
-              className="rounded-xl bg-blue-500 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-400 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-xl bg-violet-500 px-6 py-3 text-sm font-semibold text-white transition hover:bg-violet-400 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving ? "Saving profile..." : "Save club profile"}
             </button>

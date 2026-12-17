@@ -21,6 +21,7 @@ import {
 export type EventItem = {
   slug: string;
   title: string;
+  club_slug: string | null;
   category: string;
   description: string;
   event_date: string | null;
@@ -567,21 +568,24 @@ export default function EventsExperience({ upcomingEvents, pastEvents }: Props) 
   const all = [...upcomingEvents, ...pastEvents];
   const counts: Record<string, number> = {};
   all.forEach((e) => {
-    const key = norm(e.category);
+    const key = norm(e.club_slug);
     if (key) counts[key] = (counts[key] ?? 0) + 1;
   });
-  const extra = Object.keys(counts).filter((k) => !CLUBS.some((c) => c.key === k));
-  const chips = [
-    { key: "all", label: "All", color: "#FFFFFF", count: all.length },
-    ...CLUBS.map((c) => ({ key: c.key, label: c.label, color: c.color, count: counts[c.key] ?? 0 })),
-    ...extra.map((k) => ({ key: k, label: k.charAt(0).toUpperCase() + k.slice(1), color: themeColors.default, count: counts[k] })),
-  ];
+const chips = [
+  { key: "all", label: "All", color: "#FFFFFF", count: all.length },
+  ...CLUBS.map((c) => ({
+    key: c.key,
+    label: c.label,
+    color: c.color,
+    count: counts[c.key] ?? 0,
+  })),
+];
 
   const q = query.trim().toLowerCase();
   const filtering = cat !== "all" || q !== "";
   const match = (e: EventItem) =>
-    (cat === "all" || norm(e.category) === cat) &&
-    (!q || `${e.title} ${e.category} ${e.location} ${e.description}`.toLowerCase().includes(q));
+  (cat === "all" || norm(e.club_slug) === cat) &&
+  (!q || `${e.title} ${e.category} ${e.location} ${e.description}`.toLowerCase().includes(q));
   const up = upcomingEvents.filter(match);
   const past = pastEvents.filter(match);
   const clearFilters = () => {

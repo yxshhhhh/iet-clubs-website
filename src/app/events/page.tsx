@@ -1,9 +1,10 @@
+
 import { connection } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import EventsExperience, { type EventItem } from "./EventsExperience";
 
 const baseColumns =
-  "slug, title, category, description, event_date, event_time, location, event_status, created_at";
+  "slug, title, club_slug, category, description, event_date, event_time, location, event_status, created_at";
 
 function loadEvents(columns: string) {
   return supabaseAdmin
@@ -16,7 +17,6 @@ function loadEvents(columns: string) {
 export default async function EventsPage() {
   await connection();
 
-  // Try to load poster_url too; if that column is missing, fall back to the original query
   let result = await loadEvents(`${baseColumns}, poster_url`);
 
   if (result.error) {

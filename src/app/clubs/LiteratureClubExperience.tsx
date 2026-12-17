@@ -720,7 +720,7 @@ export default function LiteratureClubExperience({
             <motion.div key="viewer" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-8" role="dialog" aria-modal="true" aria-label="Photo viewer" onClick={closeViewer}>
               <img aria-hidden src={active.url} alt="" className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover opacity-60 blur-3xl" />
               <div aria-hidden className="absolute inset-0 bg-[#07050f]/55 backdrop-blur-2xl" />
-              <button type="button" autoFocus onClick={closeViewer} aria-label="Close photo viewer" className="absolute right-5 top-5 z-20 flex h-12 w-12 items-center justify-center rounded-full border border-white/30 bg-white/10 text-2xl text-white transition hover:bg-[#C4A3FF] hover:text-[#150d29]">×</button>
+
               {photos.length > 1 &&
                 [
                   { label: "Previous photo", icon: "‹", side: "left-3 sm:left-8", fn: showPrevious },

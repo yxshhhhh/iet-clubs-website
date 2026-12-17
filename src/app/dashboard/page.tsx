@@ -19,31 +19,31 @@ export default async function DashboardPage() {
         : "Club Mentor";
 
   return (
-    <main className="min-h-screen bg-[#09090b] px-5 py-12 text-white sm:px-8 lg:px-10">
-      <div className="mx-auto max-w-7xl">
+    <main className="min-h-screen bg-[#090a0f] px-4 pb-8 pt-28 text-white sm:px-6 sm:pt-32 lg:px-8">
+      <div className="mx-auto max-w-[1600px]">
 
         {/* Header */}
-        <header className="mb-12 flex flex-col gap-6 border-b border-white/10 pb-8 sm:flex-row sm:items-end sm:justify-between">
+        <header className="mb-7 flex flex-col gap-5 rounded-3xl border border-white/[0.07] bg-[#101116] px-6 py-5 shadow-[0_18px_60px_rgba(0,0,0,0.22)] sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-zinc-500">
-              IET · The Living Campus
+            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-violet-400">
+              ADMINISTRATION WORKSPACE
             </p>
 
-            <div className="mt-6 flex items-center gap-3">
-              <span className="h-8 w-1 rounded-full bg-blue-500" />
+            <div className="mt-3 flex items-center gap-3">
+              <span className="h-9 w-1 rounded-full bg-gradient-to-b from-violet-400 to-indigo-500" />
               <div>
-                <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-                  Staff dashboard
+                <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+                  Control centre
                 </h1>
-                <p className="mt-2 text-sm text-zinc-400">
-                  Welcome to your management overview.
+                <p className="mt-1 text-sm text-zinc-500">
+                  Welcome back. Here’s what’s happening across your campus.
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-500/15 text-sm font-semibold text-blue-400">
+          <div className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.035] px-4 py-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-violet-500/15 text-sm font-semibold text-violet-300">
               {roleName.charAt(0)}
             </div>
 
@@ -62,7 +62,7 @@ export default async function DashboardPage() {
         <DashboardContent />
 
         {/* Footer */}
-        <footer className="mt-16 flex flex-col gap-4 border-t border-white/10 pt-6 text-sm text-zinc-500 sm:flex-row sm:items-center sm:justify-between">
+        <footer className="mt-8 flex flex-col gap-4 border-t border-white/[0.07] px-2 pt-5 text-xs text-zinc-600 sm:flex-row sm:items-center sm:justify-between">
           <p>IET · Staff Management Portal</p>
 
           <Link

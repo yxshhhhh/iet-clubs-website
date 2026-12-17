@@ -398,7 +398,7 @@ export default function GalleryManagement({
 
       <form
         onSubmit={handleUpload}
-        className="rounded-2xl border border-white/10 bg-[#111114] p-6"
+        className="rounded-2xl border border-white/[0.08] bg-[#14151d] p-6"
       >
         <h3 className="text-sm font-semibold text-white">
           Upload photos
@@ -411,8 +411,8 @@ export default function GalleryManagement({
             disabled={uploading}
             className={`rounded-xl px-5 py-2.5 text-sm transition ${
               galleryType === "event"
-                ? "bg-blue-500 text-white"
-                : "border border-white/10 text-zinc-400 hover:bg-white/5"
+                ? "bg-violet-500 text-white"
+                : "border border-white/[0.08] text-zinc-400 hover:bg-white/5"
             }`}
           >
             Event gallery
@@ -424,8 +424,8 @@ export default function GalleryManagement({
             disabled={uploading || clubSlugs.length === 0}
             className={`rounded-xl px-5 py-2.5 text-sm transition ${
               galleryType === "club"
-                ? "bg-blue-500 text-white"
-                : "border border-white/10 text-zinc-400 hover:bg-white/5"
+                ? "bg-violet-500 text-white"
+                : "border border-white/[0.08] text-zinc-400 hover:bg-white/5"
             }`}
           >
             Club gallery
@@ -444,7 +444,7 @@ export default function GalleryManagement({
                 onChange={(event) => setSelectedEvent(event.target.value)}
                 required
                 disabled={uploading || events.length === 0}
-                className="w-full rounded-xl border border-white/10 bg-[#19191d] px-4 py-3 text-sm text-white"
+                className="w-full rounded-xl border border-white/[0.08] bg-[#19191d] px-4 py-3 text-sm text-white"
               >
                 {events.map((event) => (
                   <option key={event.slug} value={event.slug}>
@@ -464,7 +464,7 @@ export default function GalleryManagement({
                 onChange={(event) => setSelectedClub(event.target.value)}
                 required
                 disabled={uploading || clubSlugs.length === 0}
-                className="w-full rounded-xl border border-white/10 bg-[#19191d] px-4 py-3 text-sm text-white"
+                className="w-full rounded-xl border border-white/[0.08] bg-[#19191d] px-4 py-3 text-sm text-white"
               >
                 {clubSlugs.map((slug) => (
                   <option key={slug} value={slug}>
@@ -487,7 +487,7 @@ export default function GalleryManagement({
               onChange={(event) => setCaption(event.target.value)}
               placeholder="Describe these photos..."
               disabled={uploading}
-              className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white outline-none focus:border-blue-400/50"
+              className="w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 py-3 text-sm text-white outline-none focus:border-violet-400/50"
             />
 
             <span className="mt-2 block text-xs text-zinc-500">
@@ -516,8 +516,8 @@ export default function GalleryManagement({
           }}
           className={`mt-6 flex min-h-48 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-5 py-8 text-center transition ${
             dragging
-              ? "border-blue-400 bg-blue-500/10"
-              : "border-white/15 bg-white/[0.02] hover:border-blue-400/50 hover:bg-white/[0.04]"
+              ? "border-violet-400 bg-violet-500/10"
+              : "border-white/15 bg-white/[0.02] hover:border-violet-400/50 hover:bg-white/[0.04]"
           } ${uploading ? "cursor-not-allowed opacity-50" : ""}`}
         >
           <input
@@ -532,7 +532,7 @@ export default function GalleryManagement({
             className="hidden"
           />
 
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-500/10 text-2xl text-blue-400">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-violet-500/10 text-2xl text-violet-400">
             ↑
           </div>
 
@@ -575,7 +575,7 @@ export default function GalleryManagement({
               {selectedFiles.map((item) => (
                 <div
                   key={item.id}
-                  className="group relative overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]"
+                  className="group relative overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.03]"
                 >
                   <img
                     src={item.preview}
@@ -615,7 +615,7 @@ export default function GalleryManagement({
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-white/10">
               <div
-                className="h-full rounded-full bg-blue-500 transition-all duration-300"
+                className="h-full rounded-full bg-violet-500 transition-all duration-300"
                 style={{ width: `${uploadProgress}%` }}
               />
             </div>
@@ -630,7 +630,7 @@ export default function GalleryManagement({
             (galleryType === "event" && !selectedEvent) ||
             (galleryType === "club" && !selectedClub)
           }
-          className="mt-6 rounded-xl bg-blue-500 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-400 disabled:cursor-not-allowed disabled:opacity-50"
+          className="mt-6 rounded-xl bg-violet-500 px-6 py-3 text-sm font-semibold text-white transition hover:bg-violet-400 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {uploading
             ? "Uploading..."
@@ -684,7 +684,7 @@ export default function GalleryManagement({
             type="button"
             onClick={loadImages}
             disabled={loading || uploading}
-            className="rounded-lg border border-white/10 px-4 py-2 text-xs text-zinc-300 transition hover:bg-white/5 disabled:opacity-50"
+            className="rounded-lg border border-white/[0.08] px-4 py-2 text-xs text-zinc-300 transition hover:bg-white/5 disabled:opacity-50"
           >
             Refresh
           </button>
@@ -695,7 +695,7 @@ export default function GalleryManagement({
             Loading gallery photos...
           </p>
         ) : groupedImages.length === 0 ? (
-          <div className="rounded-2xl border border-white/10 bg-[#111114] py-12 text-center">
+          <div className="rounded-2xl border border-white/[0.08] bg-[#14151d] py-12 text-center">
             <p className="text-sm text-zinc-400">
               No gallery photos uploaded yet.
             </p>
@@ -709,11 +709,11 @@ export default function GalleryManagement({
               <details
                 key={group.key}
                 open={index === 0}
-                className="group overflow-hidden rounded-2xl border border-white/10 bg-[#111114]"
+                className="group overflow-hidden rounded-2xl border border-white/[0.08] bg-[#14151d]"
               >
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-5 transition hover:bg-white/[0.03]">
                   <div className="flex min-w-0 items-center gap-4">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-xl text-blue-400">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-xl text-violet-400">
                       <span aria-hidden="true">▤</span>
                     </div>
 
@@ -728,7 +728,7 @@ export default function GalleryManagement({
                   </div>
 
                   <div className="flex shrink-0 items-center gap-3">
-                    <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-zinc-300">
+                    <span className="rounded-full border border-white/[0.08] bg-white/[0.04] px-3 py-1.5 text-xs text-zinc-300">
                       {group.images.length}{" "}
                       {group.images.length === 1 ? "photo" : "photos"}
                     </span>
@@ -739,12 +739,12 @@ export default function GalleryManagement({
                   </div>
                 </summary>
 
-                <div className="border-t border-white/10 p-4 sm:p-5">
+                <div className="border-t border-white/[0.08] p-4 sm:p-5">
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                     {group.images.map((image) => (
                       <div
                         key={image.id}
-                        className="overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]"
+                        className="overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.02]"
                       >
                         <img
                           src={image.publicUrl}

@@ -316,7 +316,7 @@ export default function StaffManagement() {
           </p>
         </div>
 
-        <span className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-zinc-400">
+        <span className="rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-1.5 text-xs text-zinc-400">
           {members.length} staff accounts
         </span>
       </div>
@@ -333,7 +333,7 @@ export default function StaffManagement() {
         </div>
       )}
 
-      <div className="mb-8 rounded-2xl border border-white/10 bg-[#111114] p-6 sm:p-8">
+      <div className="mb-8 rounded-2xl border border-white/[0.08] bg-[#14151d] p-6 sm:p-8">
         <h3 className="font-semibold text-white">Invite a staff member</h3>
 
         <p className="mt-1 text-sm text-zinc-500">
@@ -353,7 +353,7 @@ export default function StaffManagement() {
               value={fullName}
               onChange={(event) => setFullName(event.target.value)}
               placeholder="Enter staff member's full name"
-              className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-blue-400/50"
+              className="w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 py-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-violet-400/50"
             />
           </label>
 
@@ -369,7 +369,7 @@ export default function StaffManagement() {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder="staff@example.com"
-              className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-blue-400/50"
+              className="w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 py-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-violet-400/50"
             />
           </label>
 
@@ -383,7 +383,7 @@ export default function StaffManagement() {
               onChange={(event) =>
                 setRole(event.target.value as "mentor" | "secretary")
               }
-              className="w-full rounded-xl border border-white/10 bg-[#19191d] px-4 py-3 text-sm text-white outline-none focus:border-blue-400/50"
+              className="w-full rounded-xl border border-white/[0.08] bg-[#19191d] px-4 py-3 text-sm text-white outline-none focus:border-violet-400/50"
             >
               <option value="mentor">Club Mentor</option>
               <option value="secretary">Club Secretary</option>
@@ -397,7 +397,7 @@ export default function StaffManagement() {
               {clubs.map((club) => (
                 <label
                   key={club.slug}
-                  className="flex cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-white/[0.025] px-4 py-3 text-sm text-zinc-300 transition hover:border-blue-400/30"
+                  className="flex cursor-pointer items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.018] px-4 py-3 text-sm text-zinc-300 transition hover:border-violet-400/30"
                 >
                   <input
                     type="checkbox"
@@ -407,7 +407,7 @@ export default function StaffManagement() {
                         toggleClub(current, club.slug)
                       )
                     }
-                    className="h-4 w-4 accent-blue-500"
+                    className="h-4 w-4 accent-violet-500"
                   />
 
                   {club.name}
@@ -419,14 +419,14 @@ export default function StaffManagement() {
           <button
             type="submit"
             disabled={saving}
-            className="rounded-xl bg-blue-500 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-400 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-xl bg-violet-500 px-6 py-3 text-sm font-semibold text-white transition hover:bg-violet-400 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? "Generating link..." : "Generate invitation link"}
           </button>
         </form>
 
         {invitationUrl && (
-          <div className="mt-6 rounded-xl border border-blue-400/20 bg-blue-500/[0.06] p-4">
+          <div className="mt-6 rounded-xl border border-violet-400/20 bg-violet-500/[0.06] p-4">
             <p className="text-sm font-medium text-white">
               Invitation link generated
             </p>
@@ -440,13 +440,13 @@ export default function StaffManagement() {
                 type="text"
                 readOnly
                 value={invitationUrl}
-                className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-xs text-zinc-300 outline-none"
+                className="min-w-0 flex-1 rounded-lg border border-white/[0.08] bg-black/20 px-3 py-3 text-xs text-zinc-300 outline-none"
               />
 
               <button
                 type="button"
                 onClick={copyInvitationLink}
-                className="shrink-0 rounded-lg bg-blue-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-400"
+                className="shrink-0 rounded-lg bg-violet-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-violet-400"
               >
                 {copied ? "Copied!" : "Copy invitation link"}
               </button>
@@ -463,18 +463,18 @@ export default function StaffManagement() {
             type="button"
             onClick={loadStaff}
             disabled={loading}
-            className="rounded-lg border border-white/10 px-3 py-2 text-xs text-zinc-300 transition hover:border-white/20 hover:text-white disabled:opacity-50"
+            className="rounded-lg border border-white/[0.08] px-3 py-2 text-xs text-zinc-300 transition hover:border-white/20 hover:text-white disabled:opacity-50"
           >
             Refresh list
           </button>
         </div>
 
         {loading ? (
-          <div className="rounded-2xl border border-white/10 bg-[#111114] p-8 text-center text-sm text-zinc-500">
+          <div className="rounded-2xl border border-white/[0.08] bg-[#14151d] p-8 text-center text-sm text-zinc-500">
             Loading staff members...
           </div>
         ) : members.length === 0 ? (
-          <div className="rounded-2xl border border-white/10 bg-[#111114] p-8 text-center text-sm text-zinc-500">
+          <div className="rounded-2xl border border-white/[0.08] bg-[#14151d] p-8 text-center text-sm text-zinc-500">
             No staff members found.
           </div>
         ) : (
@@ -486,7 +486,7 @@ export default function StaffManagement() {
             return (
               <div
                 key={member.userId}
-                className="rounded-2xl border border-white/10 bg-[#111114] p-6 sm:p-7"
+                className="rounded-2xl border border-white/[0.08] bg-[#14151d] p-6 sm:p-7"
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
@@ -504,7 +504,7 @@ export default function StaffManagement() {
                     </p>
 
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <span className="rounded-full bg-blue-500/10 px-3 py-1 text-xs capitalize text-blue-400">
+                      <span className="rounded-full bg-violet-500/10 px-3 py-1 text-xs capitalize text-violet-400">
                         {member.role}
                       </span>
 
@@ -548,7 +548,7 @@ export default function StaffManagement() {
                               },
                             }))
                           }
-                          className="w-full rounded-xl border border-white/10 bg-[#19191d] px-4 py-3 text-sm text-white"
+                          className="w-full rounded-xl border border-white/[0.08] bg-[#19191d] px-4 py-3 text-sm text-white"
                         >
                           <option value="mentor">Club Mentor</option>
                           <option value="secretary">Club Secretary</option>
@@ -571,8 +571,8 @@ export default function StaffManagement() {
                                 key={club.slug}
                                 className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs transition ${
                                   checked
-                                    ? "border-blue-400/40 bg-blue-500/10 text-blue-300"
-                                    : "border-white/10 text-zinc-400"
+                                    ? "border-violet-400/40 bg-violet-500/10 text-violet-300"
+                                    : "border-white/[0.08] text-zinc-400"
                                 }`}
                               >
                                 <input
@@ -590,7 +590,7 @@ export default function StaffManagement() {
                                       },
                                     }))
                                   }
-                                  className="accent-blue-500"
+                                  className="accent-violet-500"
                                 />
 
                                 {club.name}
@@ -601,12 +601,12 @@ export default function StaffManagement() {
                       </div>
                     </div>
 
-                    <div className="mt-6 flex flex-wrap gap-3 border-t border-white/10 pt-5">
+                    <div className="mt-6 flex flex-wrap gap-3 border-t border-white/[0.08] pt-5">
                       <button
                         type="button"
                         disabled={isUpdating || draft.clubSlugs.length === 0}
                         onClick={() => saveMember(member)}
-                        className="rounded-xl bg-blue-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-400 disabled:opacity-50"
+                        className="rounded-xl bg-violet-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-violet-400 disabled:opacity-50"
                       >
                         {isUpdating ? "Processing..." : "Save changes"}
                       </button>
