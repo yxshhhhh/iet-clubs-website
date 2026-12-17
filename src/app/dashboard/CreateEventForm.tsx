@@ -142,23 +142,23 @@ export default function CreateEventForm({
   }
 
   const inputClass =
-    "w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white outline-none transition focus:border-blue-400/50";
+    "w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 py-3 text-sm text-white outline-none transition focus:border-violet-400/50";
 
   return (
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[9999] flex items-start justify-center overflow-y-auto overscroll-contain bg-black/85 p-3 pt-4 backdrop-blur-md sm:items-center sm:p-6"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="create-event-title"
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/10 bg-[#111114] p-6 shadow-2xl sm:p-8"
+        className="my-auto max-h-[calc(100dvh-2rem)] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-2xl border border-white/[0.08] bg-[#14151d] p-5 shadow-2xl sm:max-h-[calc(100dvh-3rem)] sm:p-8"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="mb-6 flex items-start justify-between gap-4">
           <div>
-            <p className="text-xs uppercase tracking-widest text-blue-400">
+            <p className="text-xs uppercase tracking-widest text-violet-400">
               Event management
             </p>
 
@@ -177,7 +177,7 @@ export default function CreateEventForm({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-white/10 px-3 py-2 text-sm text-zinc-400 hover:text-white"
+            className="rounded-lg border border-white/[0.08] px-3 py-2 text-sm text-zinc-400 hover:text-white"
           >
             Close
           </button>
@@ -231,7 +231,7 @@ export default function CreateEventForm({
                     <option
                       key={club.value}
                       value={club.value}
-                      className="bg-[#111114]"
+                      className="bg-[#14151d]"
                     >
                       {club.label}
                     </option>
@@ -359,7 +359,7 @@ export default function CreateEventForm({
                     onChange={(e) =>
                       selectPoster(e.target.files?.[0] ?? null)
                     }
-                    className="block w-full text-sm text-zinc-400 file:mr-4 file:rounded-lg file:border-0 file:bg-blue-500/15 file:px-4 file:py-2 file:text-sm file:font-medium file:text-blue-300 hover:file:bg-blue-500/25"
+                    className="block w-full text-sm text-zinc-400 file:mr-4 file:rounded-lg file:border-0 file:bg-violet-500/15 file:px-4 file:py-2 file:text-sm file:font-medium file:text-violet-300 hover:file:bg-violet-500/25"
                   />
 
                   {poster ? (
@@ -386,11 +386,11 @@ export default function CreateEventForm({
             </div>
           </fieldset>
 
-          <div className="flex flex-wrap justify-end gap-3 border-t border-white/10 pt-6">
+          <div className="flex flex-wrap justify-end gap-3 border-t border-white/[0.08] pt-6">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-white/10 px-5 py-3 text-sm text-zinc-300 hover:bg-white/5"
+              className="rounded-xl border border-white/[0.08] px-5 py-3 text-sm text-zinc-300 hover:bg-white/5"
             >
               {created ? "Close" : "Cancel"}
             </button>
@@ -399,7 +399,7 @@ export default function CreateEventForm({
               <button
                 type="submit"
                 disabled={saving || availableClubs.length === 0}
-                className="rounded-xl bg-blue-500 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-400 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-xl bg-violet-500 px-6 py-3 text-sm font-semibold text-white transition hover:bg-violet-400 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {saving ? "Creating event..." : "Create event"}
               </button>

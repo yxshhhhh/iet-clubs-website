@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { CSSProperties, MouseEvent, PointerEvent } from "react";
+import { motion } from "motion/react";
+import { createPortal } from "react-dom";
 
 const COLORS = ["#80D8FF", "#B69AFF", "#579BFF", "#FFFFFF"];
 const SYMBOLS = ["✦", "✧", "✳", "◈"];
@@ -83,50 +85,122 @@ export function EventFX() {
 /* Splits a headline into individual letters so each one can spring up
    when the cursor passes over it. The gradient is sliced per letter so
    background-clip:text keeps working on transformed elements. */
-function HeadlineLetters({
+
+function SpringLetters({
   text,
-  offset = 0,
-  gradient = false,
+  gradient,
+  delay = 0,
+  reducedMotion = false,
 }: {
   text: string;
-  offset?: number;
-  gradient?: boolean;
+  gradient?: string;
+  delay?: number;
+  reducedMotion?: boolean;
 }) {
-  const words = text.split(" ");
-  const total = Math.max(2, Array.from(text).filter((c) => c !== " ").length);
-  let i = 0;
+  const wrap = useRef<HTMLSpanElement>(null);
+  const [slice, setSlice] = useState<{ w: number; x: number[] } | null>(
+    null
+  );
+
+  useEffect(() => {
+    if (!gradient) return;
+
+    const measure = () => {
+      const el = wrap.current;
+      if (!el) return;
+
+      setSlice({
+        w: el.offsetWidth,
+        x: Array.from(
+          el.querySelectorAll<HTMLElement>("[data-l]")
+        ).map((n) => n.offsetLeft),
+      });
+    };
+
+    measure();
+    document.fonts?.ready.then(measure);
+    window.addEventListener("resize", measure);
+
+    return () => window.removeEventListener("resize", measure);
+  }, [gradient, text]);
 
   return (
-    <>
-      {words.map((word, wi) => (
-        <Fragment key={wi}>
-          <span className="inline-block whitespace-nowrap">
-            {Array.from(word).map((letter) => {
-              const index = i++;
-              return (
-                <span
-                  key={index}
-                  aria-hidden="true"
-                  className={`hero-letter ${gradient ? "hero-letter-gradient" : "hero-letter-plain"}`}
-                  style={
-                    {
-                      "--d": `${(offset + index) * 38}ms`,
-                      "--gi": index,
-                      "--gn": total,
-                    } as CSSProperties
-                  }
-                >
-                  {letter}
-                </span>
-              );
-            })}
-          </span>
-          {wi < words.length - 1 ? " " : null}
-        </Fragment>
-      ))}
-    </>
+    <span
+      ref={wrap}
+      aria-hidden
+      style={{
+        position: "relative",
+        display: "inline-block",
+        whiteSpace: "nowrap",
+      }}
+    >
+      {text.split("").map((ch, i) => {
+        const paint: CSSProperties = gradient
+          ? {
+              backgroundImage: gradient,
+              backgroundSize: slice
+                ? `${slice.w}px 100%`
+                : "100% 100%",
+              backgroundPosition: slice
+                ? `-${slice.x[i] ?? 0}px 0`
+                : "0 0",
+              backgroundRepeat: "no-repeat",
+              WebkitBackgroundClip: "text",
+              backgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+              color: "transparent",
+            }
+          : {};
+
+        const lift = { y: "-0.16em", rotate: -6, scale: 1.12 };
+
+        return (
+          <motion.span
+            key={i}
+            style={{ display: "inline-block" }}
+            initial={
+              reducedMotion
+                ? false
+                : { opacity: 0, y: "0.35em" }
+            }
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              delay: reducedMotion ? 0 : delay + i * 0.04,
+              duration: reducedMotion ? 0 : 0.6,
+              ease: [0.2, 0.8, 0.2, 1],
+            }}
+          >
+            <motion.span
+              data-l
+              whileHover={reducedMotion ? undefined : lift}
+              whileTap={reducedMotion ? undefined : lift}
+              transition={{
+                type: "spring",
+                stiffness: 520,
+                damping: 11,
+              }}
+              style={{
+                display: "inline-block",
+                transformOrigin: "50% 100%",
+                padding: "0 0.02em 0.14em",
+                margin: "0 -0.02em -0.14em",
+                ...paint,
+              }}
+              className={
+                gradient
+                  ? ""
+                  : "transition-colors duration-200 hover:text-[#80D8FF]"
+              }
+            >
+              {ch === " " ? "\u00A0" : ch}
+            </motion.span>
+          </motion.span>
+        );
+      })}
+    </span>
   );
 }
+
 
 function Countdown({ startsAt }: { startsAt: string }) {
   const [now, setNow] = useState<number | null>(null);
@@ -340,14 +414,24 @@ export function EventHero(p: HeroProps) {
               className="mt-8 w-full max-w-full text-[clamp(2.6rem,6.4vw,5.4rem)] font-semibold leading-[1.04] tracking-[-0.04em] [overflow-wrap:anywhere]"
             >
               {plain && (
-                <>
-                  <HeadlineLetters text={plain} />{" "}
-                </>
-              )}
-              <HeadlineLetters text={last} offset={plainLen} gradient />
-              <span aria-hidden="true" className="hero-letter hero-letter-dot" style={dot}>
-                .
-              </span>
+              <>
+                <SpringLetters
+                  text={plain}
+                  reducedMotion={calm()}
+                />{" "}
+              </>
+            )}
+
+            <SpringLetters
+              text={last}
+              gradient="linear-gradient(90deg, #B69AFF 0%, #80D8FF 100%)"
+              delay={plainLen * 0.04}
+              reducedMotion={calm()}
+            />
+
+            <span aria-hidden="true" className="hero-letter-dot">
+              .
+            </span>
             </h1>
 
             <p className="ev-enter ev-legible mt-7 max-w-xl text-sm leading-8 text-white/80 sm:text-base">{p.tagline}</p>
@@ -458,7 +542,7 @@ export function EventHero(p: HeroProps) {
           </div>
         </div>
 
-        <div className="ev-glass relative mt-14 flex items-center justify-between rounded-2xl px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.22em] text-white/85">
+        <div className="relative mt-14 flex items-center justify-between rounded-2xl bg-transparent px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.22em] text-white/85">
           <span>
             <span className="mr-3 text-[#80D8FF]">✳</span>
             The event brief
@@ -478,30 +562,24 @@ export function EventHero(p: HeroProps) {
         ))}
       </div>
 
-      {lightbox && p.posterUrl && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Event poster"
-          onClick={() => setLightbox(false)}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-[#050811]/90 p-4 backdrop-blur-md"
-        >
-          <button
-            type="button"
+      {lightbox && p.posterUrl &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Event poster"
             onClick={() => setLightbox(false)}
-            className="ev-glass absolute right-5 top-5 rounded-full px-5 py-2.5 text-xs font-bold uppercase tracking-[0.16em] text-white hover:!border-[#80D8FF]/70"
+            className="fixed inset-0 z-[2147483647] flex items-center justify-center bg-[#050811]/95 p-4 backdrop-blur-md"
           >
-            Close ✕
-          </button>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={p.posterUrl}
-            alt={`${p.title} event poster`}
-            onClick={(e) => e.stopPropagation()}
-            className="max-h-[88vh] max-w-full rounded-2xl object-contain shadow-[0_0_80px_rgba(80,180,255,0.25)]"
-          />
-        </div>
-      )}
+            <img
+              src={p.posterUrl}
+              alt={`${p.title} event poster`}
+              onClick={(e) => e.stopPropagation()}
+              className="max-h-[88vh] max-w-full rounded-2xl object-contain shadow-[0_0_80px_rgba(80,180,255,0.25)]"
+            />
+          </div>,
+          document.body
+        )}
     </section>
   );
 }

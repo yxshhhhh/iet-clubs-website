@@ -273,9 +273,6 @@ export default function GalleryGrid({ images, accent = "#80D8FF" }: GalleryGridP
                           {playing ? "❚❚ Pause" : "▶ Slideshow"}
                         </button>
                       )}
-                      <a href={activeImage.publicUrl} target="_blank" rel="noopener noreferrer" className={ctl}>
-                        Open original ↗
-                      </a>
                       <button type="button" autoFocus onClick={closeViewer} aria-label="Close photo viewer" className={`${round} hover:rotate-90`}>
                         ×
                       </button>

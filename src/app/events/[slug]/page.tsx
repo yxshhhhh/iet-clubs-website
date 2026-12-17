@@ -1,7 +1,7 @@
 
 import EventRegistrationForm from "./EventRegistrationForm";
 import EventMotion from "./EventMotion";
-import EventStarfield from "./EventStarfield";
+
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -239,8 +239,8 @@ export default async function EventPage({ params }: EventPageProps) {
 
   return (
     <EventMotion>
-      <main className="event-world relative min-h-screen overflow-hidden bg-[#050811] text-[#F4F5F6]">
-        <EventStarfield />
+      <main className="event-world relative min-h-screen overflow-hidden bg-transparent text-[#F4F5F6]">
+
 
         <style>{`
           .event-world {
@@ -250,21 +250,13 @@ export default async function EventPage({ params }: EventPageProps) {
             isolation: isolate;
           }
 
-          /* Fixed galaxy background */
-          .event-world::before {
-            content: "";
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
-            z-index: -2;
-            background:
-              linear-gradient(
-                180deg,
-                rgba(3, 7, 19, 0.78),
-                rgba(5, 8, 22, 0.82) 55%,
-                rgba(5, 8, 17, 0.94)
-              ),
-              url("/images/space-background.webp") center center / cover no-repeat;
+          .event-clear-bar {
+            background: transparent !important;
+            background-color: transparent !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            border: none !important;
+            box-shadow: none !important;
           }
 
           /* Subtle electric colour atmosphere */
@@ -524,27 +516,60 @@ export default async function EventPage({ params }: EventPageProps) {
 
           /* Headline letters */
           .hero-letter {
-            display: inline-block;
-            padding: 0 0.06em 0.16em;
-            margin: 0 -0.06em -0.16em;
-            animation: evLetter 0.85s var(--d, 0ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
-            transition: translate 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), rotate 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.25s ease;
+          display: inline-block;
+          padding: 0 0.06em 0.16em;
+          margin: 0 -0.06em -0.16em;
+          opacity: 0;
+          animation: evLetter 0.8s cubic-bezier(.2,.9,.3,1.3) both;
+          animation-delay: calc(var(--d, 0ms) + 350ms);
+        }
+
+        .hero-letter-in {
+          display: inline-block;
+          transition:
+            transform 0.25s cubic-bezier(.2,.9,.3,1.6),
+            color 0.25s;
+          cursor: default;
+        }
+
+        .hero-letter-in:hover {
+          transform: translateY(-10px) rotate(-8deg) scale(1.12);
+        }
+
+        .hero-letter-plain {
+          color: #ffffff;
+        }
+
+        .hero-letter-plain .hero-letter-in:hover {
+          color: #80D8FF;
+        }
+
+        .hero-letter-gradient {
+          background-image: linear-gradient(90deg, #B69AFF 0%, #80D8FF 100%);
+          background-repeat: no-repeat;
+          background-size: calc(var(--gn, 1) * 100%) 100%;
+          background-position: calc(var(--gi, 0) / (var(--gn, 2) - 1) * 100%) 0;
+          -webkit-background-clip: text;
+          background-clip: text;
+          color: transparent;
+          -webkit-text-fill-color: transparent;
+        }
+
+        .hero-letter-dot {
+          color: #80D8FF;
+          text-shadow: 0 0 22px rgba(128, 216, 255, 0.45);
+        }
+
+        @keyframes evLetter {
+          from {
+            opacity: 0;
+            transform: translateY(40px) rotate(6deg);
           }
-          .hero-letter:hover { translate: 0 -0.11em; rotate: -5deg; }
-          .hero-letter-plain { color: #ffffff; }
-          .hero-letter-plain:hover { color: #80D8FF; }
-          .hero-letter-gradient {
-            background-image: linear-gradient(90deg, #B69AFF 0%, #80D8FF 100%);
-            background-repeat: no-repeat;
-            background-size: calc(var(--gn, 1) * 100%) 100%;
-            background-position: calc(var(--gi, 0) / (var(--gn, 2) - 1) * 100%) 0;
-            -webkit-background-clip: text; background-clip: text;
-            color: transparent; -webkit-text-fill-color: transparent;
+          to {
+            opacity: 1;
+            transform: none;
           }
-          .hero-letter-dot { color: #80D8FF; text-shadow: 0 0 22px rgba(128, 216, 255, 0.45); }
-          @keyframes evLetter {
-            from { opacity: 0; transform: translateY(0.45em) rotate(6deg); filter: blur(8px); }
-          }
+        }
 
           /* Detail cards: cursor tilt plus a spotlight that follows the pointer */
           .event-info:hover {
@@ -605,7 +630,7 @@ export default async function EventPage({ params }: EventPageProps) {
           />
 
           {/* Moving line */}
-          <div className="ev-glass relative overflow-hidden !border-x-0 py-4" aria-hidden="true">
+          <div className="event-clear-bar relative overflow-hidden py-4" aria-hidden="true">
             <div className="ev-ticker flex w-max items-center whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.24em] text-white/90">
               {[0, 1].map((copy) => (
                 <span key={copy} className="flex items-center gap-8 pr-8">

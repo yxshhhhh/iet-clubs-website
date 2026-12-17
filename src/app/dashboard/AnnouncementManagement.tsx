@@ -434,7 +434,7 @@ export default function AnnouncementManagement({
           type="button"
           onClick={() => void loadAnnouncements()}
           disabled={loading || saving}
-          className="rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white/80 transition hover:bg-white/10 disabled:opacity-50"
+          className="rounded-xl border border-white/[0.08] bg-white/5 px-4 py-2.5 text-sm text-white/80 transition hover:bg-white/10 disabled:opacity-50"
         >
           {loading ? "Refreshing..." : "Refresh"}
         </button>
@@ -452,7 +452,7 @@ export default function AnnouncementManagement({
         </div>
       )}
 
-      <div className="rounded-2xl border border-white/10 bg-[#0b1220] p-5 sm:p-7">
+      <div className="rounded-2xl border border-white/[0.08] bg-[#0b1220] p-5 sm:p-7">
         <div className="mb-6">
           <h3 className="text-lg font-semibold text-white">
             Create announcement
@@ -476,7 +476,7 @@ export default function AnnouncementManagement({
                 maxLength={150}
                 required
                 placeholder="Enter a clear announcement title"
-                className="w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-white outline-none transition placeholder:text-white/25 focus:border-sky-400/50"
+                className="w-full rounded-xl border border-white/[0.08] bg-black/20 px-4 py-3 text-sm text-white outline-none transition placeholder:text-white/25 focus:border-sky-400/50"
               />
             </div>
 
@@ -489,7 +489,7 @@ export default function AnnouncementManagement({
                   setSelectedClub("");
                   setSelectedEvent("");
                 }}
-                className="w-full rounded-xl border border-white/10 bg-[#111b2b] px-4 py-3 text-sm text-white outline-none focus:border-sky-400/50"
+                className="w-full rounded-xl border border-white/[0.08] bg-[#111b2b] px-4 py-3 text-sm text-white outline-none focus:border-sky-400/50"
               >
                 <option value="event">Event</option>
                 <option value="club">Club</option>
@@ -506,7 +506,7 @@ export default function AnnouncementManagement({
                 value={selectedEvent}
                 onChange={(event) => setSelectedEvent(event.target.value)}
                 required
-                className="w-full rounded-xl border border-white/10 bg-[#111b2b] px-4 py-3 text-sm text-white outline-none focus:border-sky-400/50"
+                className="w-full rounded-xl border border-white/[0.08] bg-[#111b2b] px-4 py-3 text-sm text-white outline-none focus:border-sky-400/50"
               >
                 <option value="">Choose an event</option>
                 {availableEvents.map((event) => (
@@ -527,7 +527,7 @@ export default function AnnouncementManagement({
                 value={selectedClub}
                 onChange={(event) => setSelectedClub(event.target.value)}
                 required={category === "club" || !isAdmin}
-                className="w-full rounded-xl border border-white/10 bg-[#111b2b] px-4 py-3 text-sm text-white outline-none focus:border-sky-400/50"
+                className="w-full rounded-xl border border-white/[0.08] bg-[#111b2b] px-4 py-3 text-sm text-white outline-none focus:border-sky-400/50"
               >
                 <option value="">
                   {isAdmin && category === "important"
@@ -552,7 +552,7 @@ export default function AnnouncementManagement({
               required
               rows={5}
               placeholder="Write the announcement details..."
-              className="w-full resize-y rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm leading-6 text-white outline-none transition placeholder:text-white/25 focus:border-sky-400/50"
+              className="w-full resize-y rounded-xl border border-white/[0.08] bg-black/20 px-4 py-3 text-sm leading-6 text-white outline-none transition placeholder:text-white/25 focus:border-sky-400/50"
             />
             <p className="text-right text-xs text-white/30">
               {content.length}/10000
@@ -567,7 +567,7 @@ export default function AnnouncementManagement({
               type="datetime-local"
               value={expiresAt}
               onChange={(event) => setExpiresAt(event.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-[#111b2b] px-4 py-3 text-sm text-white outline-none focus:border-sky-400/50 sm:max-w-sm"
+              className="w-full rounded-xl border border-white/[0.08] bg-[#111b2b] px-4 py-3 text-sm text-white outline-none focus:border-sky-400/50 sm:max-w-sm"
             />
             <p className="text-xs text-white/35">
               Expired announcements are automatically archived.
@@ -610,7 +610,7 @@ export default function AnnouncementManagement({
                   className={`rounded-full border px-5 py-3 text-sm font-medium capitalize transition  ${
                     filter === item
                       ? "border-sky-300/40 bg-sky-300/10 text-sky-200"
-                      : "border-white/10 bg-white/[0.03] text-white/50 hover:bg-white/[0.07]"
+                      : "border-white/[0.08] bg-white/[0.03] text-white/50 hover:bg-white/[0.07]"
                   }`}
                 >
                   {item === "all" ? "All" : item}
@@ -621,11 +621,11 @@ export default function AnnouncementManagement({
         </div>
 
         {loading ? (
-          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-10 text-center text-sm text-white/45">
+          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-10 text-center text-sm text-white/45">
             Loading announcements...
           </div>
         ) : filteredAnnouncements.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-white/10 bg-white/[0.02] p-10 text-center">
+          <div className="rounded-2xl border border-dashed border-white/[0.08] bg-white/[0.02] p-10 text-center">
             <p className="text-white/70">No announcements found.</p>
             <p className="mt-2 text-sm text-white/35">
               Announcements matching this filter will appear here.
@@ -636,7 +636,7 @@ export default function AnnouncementManagement({
             {filteredAnnouncements.map((announcement) => (
               <article
                 key={announcement.id}
-                className="rounded-2xl border border-white/10 bg-[#0b1220] p-5 sm:p-6"
+                className="rounded-2xl border border-white/[0.08] bg-[#0b1220] p-5 sm:p-6"
               >
                 {editingId === announcement.id ? (
                   <div className="space-y-4">
@@ -648,7 +648,7 @@ export default function AnnouncementManagement({
                       value={editTitle}
                       onChange={(event) => setEditTitle(event.target.value)}
                       maxLength={150}
-                      className="w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-white outline-none focus:border-sky-400/50"
+                      className="w-full rounded-xl border border-white/[0.08] bg-black/20 px-4 py-3 text-sm text-white outline-none focus:border-sky-400/50"
                     />
 
                     <textarea
@@ -656,7 +656,7 @@ export default function AnnouncementManagement({
                       onChange={(event) => setEditContent(event.target.value)}
                       maxLength={10000}
                       rows={5}
-                      className="w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm leading-6 text-white outline-none focus:border-sky-400/50"
+                      className="w-full rounded-xl border border-white/[0.08] bg-black/20 px-4 py-3 text-sm leading-6 text-white outline-none focus:border-sky-400/50"
                     />
 
                     <div className="space-y-3">
@@ -667,7 +667,7 @@ export default function AnnouncementManagement({
                         type="datetime-local"
                         value={editExpiresAt}
                         onChange={(event) => setEditExpiresAt(event.target.value)}
-                        className="w-full rounded-xl border border-white/10 bg-[#111b2b] px-4 py-3 text-sm text-white outline-none focus:border-sky-400/50 sm:max-w-sm"
+                        className="w-full rounded-xl border border-white/[0.08] bg-[#111b2b] px-4 py-3 text-sm text-white outline-none focus:border-sky-400/50 sm:max-w-sm"
                       />
                     </div>
 
@@ -683,7 +683,7 @@ export default function AnnouncementManagement({
                       <button
                         type="button"
                         onClick={() => setEditingId(null)}
-                        className="rounded-lg border border-white/10 px-4 py-2.5 text-sm text-white/65 hover:bg-white/5"
+                        className="rounded-lg border border-white/[0.08] px-4 py-2.5 text-sm text-white/65 hover:bg-white/5"
                       >
                         Cancel
                       </button>
@@ -767,7 +767,7 @@ export default function AnnouncementManagement({
                             void performAction(announcement.id, "archive")
                           }
                           disabled={saving}
-                          className="inline-flex items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] px-5 py-3 text-sm font-medium text-white/75 transition hover:border-white/20 hover:bg-white/10 disabled:opacity-50"
+                          className="inline-flex items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] px-5 py-3 text-sm font-medium text-white/75 transition hover:border-white/20 hover:bg-white/10 disabled:opacity-50"
                         >
                           Archive
                         </button>

@@ -181,7 +181,7 @@ export default function RegistrationsManagement() {
             </p>
           </div>
 
-          <span className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-zinc-400">
+          <span className="rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-1.5 text-xs text-zinc-400">
             {pagination.total} registrations
           </span>
         </div>
@@ -192,13 +192,13 @@ export default function RegistrationsManagement() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search name, email or student ID..."
-            className="w-full rounded-xl border border-white/10 bg-[#111114] px-4 py-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-blue-400/50"
+            className="w-full rounded-xl border border-white/[0.08] bg-[#14151d] px-4 py-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-violet-400/50"
           />
 
           <select
             value={selectedEvent}
             onChange={(event) => setSelectedEvent(event.target.value)}
-            className="w-full rounded-xl border border-white/10 bg-[#111114] px-4 py-3 text-sm text-white outline-none focus:border-blue-400/50"
+            className="w-full rounded-xl border border-white/[0.08] bg-[#14151d] px-4 py-3 text-sm text-white outline-none focus:border-violet-400/50"
           >
             <option value="">All events</option>
 
@@ -210,7 +210,7 @@ export default function RegistrationsManagement() {
           </select>
         </div>
 
-        <div className="mb-5 rounded-2xl border border-white/10 bg-[#111114] p-5">
+        <div className="mb-5 rounded-2xl border border-white/[0.08] bg-[#14151d] p-5">
           <h3 className="text-sm font-semibold text-white">
             Export event registrations
           </h3>
@@ -234,7 +234,7 @@ export default function RegistrationsManagement() {
               events.map((event) => (
                 <div
                   key={event.slug}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.025] p-3"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-white/[0.018] p-3"
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-zinc-200">
@@ -252,7 +252,7 @@ export default function RegistrationsManagement() {
                       void exportRegistrations(event.slug)
                     }
                     disabled={exporting}
-                    className="shrink-0 rounded-lg border border-blue-400/30 bg-blue-400/10 px-3 py-2 text-xs font-medium text-blue-300 transition hover:bg-blue-400/20 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="shrink-0 rounded-lg border border-violet-400/30 bg-violet-400/10 px-3 py-2 text-xs font-medium text-violet-300 transition hover:bg-violet-400/20 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {exporting ? "Preparing..." : "↓ DOCX"}
                   </button>
@@ -268,11 +268,11 @@ export default function RegistrationsManagement() {
           </div>
         )}
 
-        <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#111114]">
+        <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#14151d]">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[850px] text-left text-sm">
               <thead>
-                <tr className="border-b border-white/10 bg-white/[0.035] text-xs uppercase tracking-wider text-zinc-500">
+                <tr className="border-b border-white/[0.08] bg-white/[0.035] text-xs uppercase tracking-wider text-zinc-500">
                   <th className="px-5 py-4 font-medium">Student</th>
                   <th className="px-5 py-4 font-medium">Student ID</th>
                   <th className="px-5 py-4 font-medium">Event</th>
@@ -305,7 +305,7 @@ export default function RegistrationsManagement() {
                   registrations.map((registration) => (
                     <tr
                       key={registration.id}
-                      className="border-b border-white/[0.06] last:border-0 hover:bg-white/[0.025]"
+                      className="border-b border-white/[0.06] last:border-0 hover:bg-white/[0.018]"
                     >
                       <td className="px-5 py-4">
                         <p className="font-medium text-zinc-100">
@@ -339,7 +339,7 @@ export default function RegistrationsManagement() {
                           onClick={() =>
                             setSelectedRegistration(registration)
                           }
-                          className="rounded-lg border border-white/10 px-3 py-2 text-xs text-blue-400 transition hover:border-blue-400/40 hover:bg-blue-400/10"
+                          className="rounded-lg border border-white/[0.08] px-3 py-2 text-xs text-violet-400 transition hover:border-violet-400/40 hover:bg-violet-400/10"
                         >
                           View details
                         </button>
@@ -362,7 +362,7 @@ export default function RegistrationsManagement() {
               type="button"
               disabled={loading || pagination.page <= 1}
               onClick={() => void loadRegistrations(pagination.page - 1)}
-              className="rounded-lg border border-white/10 px-4 py-2 text-sm text-zinc-300 transition hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-lg border border-white/[0.08] px-4 py-2 text-sm text-zinc-300 transition hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-40"
             >
               Previous
             </button>
@@ -374,7 +374,7 @@ export default function RegistrationsManagement() {
                 pagination.page >= pagination.totalPages
               }
               onClick={() => void loadRegistrations(pagination.page + 1)}
-              className="rounded-lg border border-white/10 px-4 py-2 text-sm text-zinc-300 transition hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-lg border border-white/[0.08] px-4 py-2 text-sm text-zinc-300 transition hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-40"
             >
               Next
             </button>
@@ -391,12 +391,12 @@ export default function RegistrationsManagement() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="registration-details-title"
-            className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#111114] p-6 shadow-2xl"
+            className="w-full max-w-lg rounded-2xl border border-white/[0.08] bg-[#14151d] p-6 shadow-2xl"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs uppercase tracking-widest text-blue-400">
+                <p className="text-xs uppercase tracking-widest text-violet-400">
                   Registration details
                 </p>
 
@@ -411,7 +411,7 @@ export default function RegistrationsManagement() {
               <button
                 type="button"
                 onClick={() => setSelectedRegistration(null)}
-                className="rounded-lg border border-white/10 px-3 py-2 text-sm text-zinc-400 hover:text-white"
+                className="rounded-lg border border-white/[0.08] px-3 py-2 text-sm text-zinc-400 hover:text-white"
               >
                 Close
               </button>
