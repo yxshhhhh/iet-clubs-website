@@ -104,9 +104,12 @@ export async function POST(request: Request) {
       );
     }
 
+    const club = club_slug || null;
+    
     if (
-      typeof club_slug !== "string" ||
-      !validClubs.includes(club_slug as (typeof validClubs)[number])
+      club !== null &&
+      (typeof club !== "string" ||
+        !validClubs.includes(club as (typeof validClubs)[number]))
     ) {
       return NextResponse.json(
         { error: "Select a valid club." },
@@ -219,7 +222,7 @@ export async function POST(request: Request) {
       .insert({
         slug,
         title: title.trim(),
-        club_slug,
+        club_slug: club,
         category: category.trim(),
         description: description.trim(),
         rules: typeof rules === "string" ? rules.trim() || null : null,

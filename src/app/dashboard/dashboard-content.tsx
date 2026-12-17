@@ -1070,7 +1070,7 @@ export default function DashboardContent() {
                 </span>
 
                 <span className="rounded-full bg-violet-500/10 px-3 py-1 text-xs text-violet-400">
-                  {clubNames[event.clubSlug] ?? event.clubSlug}
+                  {clubNames[event.clubSlug] ?? event.clubSlug ?? "No club"}
                 </span>
               </div>
 
@@ -1141,7 +1141,7 @@ export default function DashboardContent() {
                   {selectedEvent.title}
                 </h2>
                 <p className="mt-1 text-sm text-zinc-500">
-                  {clubNames[selectedEvent.clubSlug] ?? selectedEvent.clubSlug}
+                  {clubNames[selectedEvent.clubSlug] ?? selectedEvent.clubSlug ?? "No club"}
                 </p>
               </div>
 

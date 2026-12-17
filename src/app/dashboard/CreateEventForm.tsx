@@ -222,7 +222,7 @@ export default function CreateEventForm({
                 </span>
 
                 <select
-                  required
+                  
                   value={form.club_slug}
                   onChange={(e) => update("club_slug", e.target.value)}
                   className={inputClass}
@@ -236,6 +236,11 @@ export default function CreateEventForm({
                       {club.label}
                     </option>
                   ))}
+                    {isAdmin && (
+                    <option value="" className="bg-[#14151d]">
+                      No club (Events page only)
+                    </option>
+                  )}
                 </select>
               </label>
 
